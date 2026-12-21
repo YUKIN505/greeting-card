@@ -188,10 +188,13 @@ function render(){
     const fs=bub.plain?2:1,kz=.36/fs,bp=(bub.plain?1.6:3)*dpr,bgi=(Math.max(0,Math.min(LH-1,Math.floor(by*LH)))*LW+Math.max(0,Math.min(LW-1,Math.floor(bx*LW))))*4,bgc=`rgb(${d[bgi]},${d[bgi+1]},${d[bgi+2]})`;
     /* refraction: magnified view of what's behind (crystal ones flipped like a glass ball); blur comes from sampling at low resolution */
     /* refraction grabs refresh every other frame (bubbles take turns); in between the last blurred grab is reused */
+    /* only clear bubbles refract what is behind them; photo bubbles skip the see-through grabs (they looked pixelated and buzzy) and get a soft milky glass instead */
+    if(bub.plain){
     const rf=!(bub.cvs&&bub.cvs.ra&&bub.cvs.rb)||(frameN+(bub.rs??=(Math.random()*2|0)))%2===0;
     {let c=bub.cvs&&bub.cvs.ra;if(rf){const m=Math.max(6,Math.round(Rr*4/(bp*1.3)));c=tmp('ra',m,m,bub);c.g.fillStyle=bgc;c.g.fillRect(0,0,m,m);c.g.drawImage(cv,X-Rr*kz*2,Y-Rr*kz*2,Rr*kz*4,Rr*kz*4,0,0,m,m)}
      ctx.save();if(bub.plain){ctx.translate(X,Y);ctx.scale(-1,-1);ctx.translate(-X,-Y)}ctx.drawImage(c,X-Rr*2,Y-Rr*2,Rr*4,Rr*4);ctx.restore()}
     {const RW=Rr*4;let c=bub.cvs.rb;if(rf){const m=Math.max(6,Math.round(RW/(bp*1.3))),k=m/RW;c=tmp('rb',m,m,bub);c.g.fillStyle=bgc;c.g.fillRect(0,0,m,m);c.g.drawImage(cv,X-Rr*4,Y-Rr*4,Rr*8,Rr*8,0,0,m,m);c.g.globalCompositeOperation='destination-in';const mg=c.g.createRadialGradient(m/2,m/2,Rr*.55*k,m/2,m/2,Rr*1.05*k);mg.addColorStop(0,'rgba(0,0,0,0)');mg.addColorStop(.6,'rgba(0,0,0,.5)');mg.addColorStop(1,'rgba(0,0,0,.9)');c.g.fillStyle=mg;c.g.fillRect(0,0,m,m)}ctx.drawImage(c,X-RW/2,Y-RW/2,RW,RW)}
+    }else{ctx.fillStyle='rgba(248,250,255,.55)';ctx.fillRect(X-mR*1.05,Y-mR*1.05,mR*2.1,mR*2.1)}
     if(!bub.c){const ci=(Math.max(0,Math.min(LH-1,Math.floor(by*LH)))*LW+Math.max(0,Math.min(LW-1,Math.floor(bx*LW))))*4,hs=rgb2hsl(d[ci],d[ci+1],d[ci+2]);bub.c=hsl(hs[0],Math.min(1,hs[1]*1.2+.15),.84).map(Math.round)}
     const [tcr,tcg,tcb]=bub.c;ctx.fillStyle=`rgba(${tcr},${tcg},${tcb},${bub.plain?0:.2})`;ctx.fillRect(X-mR*1.05,Y-mR*1.05,mR*2.1,mR*2.1);
     ctx.globalCompositeOperation='overlay';ctx.globalAlpha=bub.plain?0:.06;ctx.fillStyle=nzPat;ctx.fillRect(X-mR*1.05,Y-mR*1.05,mR*2.1,mR*2.1);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
