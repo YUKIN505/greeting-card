@@ -156,8 +156,9 @@ function render(){
     if(bub.pop&&bub.snap){const pt=bub.pop.t,sw=1+.1*Math.min(1,pt/.07),q=bub.snap,hw=q.width/2*sw;let al;
       if(!bub.pop.sprayed&&pt>=.07){bub.pop.sprayed=1; /* the photo breaks up into fine coloured particles plus white sparkle sampled from the bubble that drift outward and fade */
         const W2=q.width,id=q.getContext('2d').getImageData(0,0,W2,W2).data,stp=Math.max(2,W2/26),hs=W2/2;
-        for(let gy=stp/2;gy<W2;gy+=stp)for(let gx=stp/2;gx<W2;gx+=stp){const ix=((gy|0)*W2+(gx|0))*4;if(id[ix+3]<50)continue;const dx=(gx-hs)*sw,dy=(gy-hs)*sw,dd=Math.hypot(dx,dy)+1,v=mR*(.5+Math.random()*1.1)*(.4+dd/hs),ja=(Math.random()-.5)*.6,ca=Math.cos(ja),sa=Math.sin(ja),ux=dx/dd,uy=dy/dd;
-          bits.push({x:X+dx,y:Y+dy,vx:(ux*ca-uy*sa)*v+(Math.random()-.5)*mR*.4,vy:(ux*sa+uy*ca)*v+(Math.random()-.5)*mR*.4-mR*.15,s:Math.max(.6*dpr,stp*sw*(.12+Math.random()*.14)),k:Math.random()<.85?3:Math.random()*3|0,a:id[ix+3]/255,l:1,d:1/(.55+Math.random()*.6)})}
+        for(let gy=stp/2;gy<W2;gy+=stp)for(let gx=stp/2;gx<W2;gx+=stp){const ix=((gy|0)*W2+(gx|0))*4;if(id[ix+3]<50)continue;const dx=(gx-hs+(Math.random()-.5)*stp*2.2)*sw,dy=(gy-hs+(Math.random()-.5)*stp*2.2)*sw,dd=Math.hypot(dx,dy)+1,v=mR*(.5+Math.random()*1.1)*(.4+dd/hs),ja=(Math.random()-.5)*.6,ca=Math.cos(ja),sa=Math.sin(ja),ux=dx/dd,uy=dy/dd;
+          {const vx0=(ux*ca-uy*sa)*v+(Math.random()-.5)*mR*.4,vy0=(ux*sa+uy*ca)*v+(Math.random()-.5)*mR*.4-mR*.15,pre=Math.random()*.12; /* start a little way along their paths so the burst opens already scattered */
+          bits.push({x:X+dx+vx0*pre,y:Y+dy+vy0*pre,vx:vx0,vy:vy0,s:Math.max(.6*dpr,stp*sw*(.12+Math.random()*.14)),k:Math.random()<.85?3:Math.random()*3|0,a:id[ix+3]/255,l:1,d:1/(.55+Math.random()*.6)})}}
         for(let i=0;i<300;i++){const da=Math.random()*6.283,rr0=Math.sqrt(Math.random())*mR*sw,v=mR*(.5+Math.random()*1.4)*(.4+rr0/mR),wb=238+Math.random()*17; /* plenty of fine white sparkle mixed in */
           bits.push({x:X+Math.cos(da)*rr0,y:Y+Math.sin(da)*rr0,vx:Math.cos(da)*v+(Math.random()-.5)*mR*.4,vy:Math.sin(da)*v+(Math.random()-.5)*mR*.4-mR*.15,s:Math.max(.6*dpr,mR*(.006+Math.random()*.012)),k:Math.random()<.9?3:Math.random()*3|0,a:.95,l:1,d:1/(.6+Math.random()*.7)})}
         if(!popFl.length)for(let i=0;i<12;i++)popFl.push(mkFlake()); /* a small reusable set of tiny snowflakes for bursts */
