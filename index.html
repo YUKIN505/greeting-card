@@ -154,8 +154,8 @@ function render(){
       if(!bub.pop.sprayed&&pt>=.07){bub.pop.sprayed=1; /* the photo breaks up into fine coloured particles plus white sparkle sampled from the bubble that drift outward and fade */
         const W2=q.width,id=q.getContext('2d').getImageData(0,0,W2,W2).data,stp=Math.max(2,W2/40),hs=W2/2;
         for(let gy=stp/2;gy<W2;gy+=stp)for(let gx=stp/2;gx<W2;gx+=stp){const ix=((gy|0)*W2+(gx|0))*4;if(id[ix+3]<50)continue;const dx=(gx-hs)*sw,dy=(gy-hs)*sw,dd=Math.hypot(dx,dy)+1,v=mR*(.5+Math.random()*1.1)*(.4+dd/hs),ja=(Math.random()-.5)*.6,ca=Math.cos(ja),sa=Math.sin(ja),ux=dx/dd,uy=dy/dd;
-          bits.push({x:X+dx,y:Y+dy,vx:(ux*ca-uy*sa)*v+(Math.random()-.5)*mR*.4,vy:(ux*sa+uy*ca)*v+(Math.random()-.5)*mR*.4-mR*.15,s:Math.max(.6*dpr,stp*sw*(.12+Math.random()*.14)),c:`rgb(${id[ix]},${id[ix+1]},${id[ix+2]})`,a:id[ix+3]/255,l:1,d:1/(.55+Math.random()*.6)})}
-        for(let i=0;i<700;i++){const da=Math.random()*6.283,rr0=Math.sqrt(Math.random())*mR*sw,v=mR*(.5+Math.random()*1.4)*(.4+rr0/mR),wb=200+Math.random()*55; /* plenty of fine white sparkle mixed in */
+          bits.push({x:X+dx,y:Y+dy,vx:(ux*ca-uy*sa)*v+(Math.random()-.5)*mR*.4,vy:(ux*sa+uy*ca)*v+(Math.random()-.5)*mR*.4-mR*.15,s:Math.max(.6*dpr,stp*sw*(.12+Math.random()*.14)),c:`rgb(${id[ix]*.35+166|0},${id[ix+1]*.35+166|0},${id[ix+2]*.35+166|0})`,a:id[ix+3]/255,l:1,d:1/(.55+Math.random()*.6)})}
+        for(let i=0;i<700;i++){const da=Math.random()*6.283,rr0=Math.sqrt(Math.random())*mR*sw,v=mR*(.5+Math.random()*1.4)*(.4+rr0/mR),wb=238+Math.random()*17; /* plenty of fine white sparkle mixed in */
           bits.push({x:X+Math.cos(da)*rr0,y:Y+Math.sin(da)*rr0,vx:Math.cos(da)*v+(Math.random()-.5)*mR*.4,vy:Math.sin(da)*v+(Math.random()-.5)*mR*.4-mR*.15,s:Math.max(.6*dpr,mR*(.006+Math.random()*.012)),c:`rgb(${wb|0},${wb|0},255)`,a:.95,l:1,d:1/(.6+Math.random()*.7)})}
         if(!popFl.length)for(let i=0;i<8;i++)popFl.push(mkFlake()); /* a small reusable set of tiny snowflakes for bursts */
         for(let i=0;i<22;i++){const da=Math.random()*6.283,rr0=Math.sqrt(Math.random())*mR*sw*.9,v=mR*(.4+Math.random()*1.1)*(.5+rr0/mR);
