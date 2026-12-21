@@ -276,7 +276,7 @@ bub.vr+=(bub.tr-bub.r)*dt*55;bub.vr*=Math.exp(-dt*15);bub.r=Math.max(0,bub.r+bub
   if(held===4||held===6)hit(held);
   ZM+=(zT-ZM)*Math.min(1,dt*10);
   /* cursor sets the spin speed: centre = still, further right = faster one way, further left = faster the other way */
-  {const off=ptr.in?ptr.x-.5:0,dz=.03,tv=Math.sign(off)*Math.max(0,Math.abs(off)-dz)/(.5-dz)*.6;yawV+=(tv-yawV)*Math.min(1,dt*3);yaw=(yaw+yawV*dt)%(Math.PI*2);
+  {const off=ptr.in?ptr.x-.5:0,dz=.03,tv=Math.sign(off)*Math.max(0,Math.abs(off)-dz)/(.5-dz)*.3;yawV+=(tv-yawV)*Math.min(1,dt*3);yaw=(yaw+yawV*dt)%(Math.PI*2);
    /* cursor near the centre (where the Y spin stops) slowly rolls the world around the Z axis instead */
    const cw=ptr.in?Math.max(0,1-Math.abs(off)/.12):0;rollV+=(cw*.35-rollV)*Math.min(1,dt*3);roll=(roll+rollV*dt)%(Math.PI*2)}
   ripples.length=0; // ripple effect turned off: it made the bubbles wiggle
