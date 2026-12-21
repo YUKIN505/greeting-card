@@ -105,6 +105,8 @@ const pool={};let frameN=0;
 function tmp(key,w,h,own){const P=own?(own.cvs||(own.cvs={})):pool;let c=P[key];if(!c){c=P[key]=document.createElement('canvas');c.g=c.getContext('2d')} /* per-bubble canvases keep their size between frames, so nothing is reallocated */w=Math.max(1,Math.ceil(w));h=Math.max(1,Math.ceil(h));if(c.width!==w||c.height!==h){c.width=w;c.height=h}else{c.g.setTransform(1,0,0,1,0,0);c.g.globalCompositeOperation='source-over';c.g.globalAlpha=1;c.g.filter='none';c.g.clearRect(0,0,w,h)}c.g.imageSmoothingEnabled=true;return c}
 /* smooth blur without canvas filters: shrink the image in halving steps, then grow it back in doubling steps.
    Each step is a gentle bilinear pass, so the result is soft and round instead of blocky. Returns a small canvas to draw at full size. */
+/* true where the canvas supports real blur filters (Chrome, Edge, Firefox, the Claude app); Safari falls back to softBlur */
+const FILT=(()=>{try{const g=document.createElement('canvas').getContext('2d');g.filter='blur(2px)';return g.filter==='blur(2px)'}catch(e){return false}})();
 function softBlur(src,sx,sy,sw,sh,m,own,key){m=Math.max(3,Math.round(m));let w=m;while(w*2<Math.min(sw,sh)&&w<m*8)w*=2;
   let c=tmp(key+'0',w,w,own);c.g.imageSmoothingQuality='high';c.g.drawImage(src,sx,sy,sw,sh,0,0,w,w);let n=0;
   while(w>m){const h=Math.max(m,w/2|0),d=tmp(key+'d'+(++n),h,h,own);d.g.imageSmoothingQuality='high';d.g.drawImage(c,0,0,w,w,0,0,h,h);c=d;w=h}
@@ -162,8 +164,8 @@ function render(){
     if(bub.img&&!bub.pop&&(br>.42||(bub===act&&ptr.down&&bub.ht>2.4))){ /* also pops after ~2.4 s of holding, so far-away or zoomed-out bubbles that can't reach the size still burst */bub.pop={t:0};if(act===bub)act=null}
     /* fading away: in its last 5 s a bubble is drawn from a snapshot that gets blurrier (down-sampled) and fainter as it shrinks, like it is drifting far off */
     if(!bub.flake&&!bub.pop&&bub.age>=10&&!bub.far)bub.far=1;
-    if(bub.far&&bub.snap&&!bub.pop){const p=Math.min(1,(bub.age-10)/5),q=bub.snap,sc=Rr/bub.snapR,hw=q.width/2*sc,f=1+(bub.bl||0)*8+p*22,lc=softBlur(q,0,0,q.width,q.width,q.width/f,bub,'fb');
-      ctx.globalAlpha=1-p*.7;ctx.drawImage(lc,X-hw,Y-hw,hw*2,hw*2);ctx.globalAlpha=1;continue}
+    if(bub.far&&bub.snap&&!bub.pop){const p=Math.min(1,(bub.age-10)/5),q=bub.snap,sc=Rr/bub.snapR,hw=q.width/2*sc,f=1+(bub.bl||0)*8+p*22,lc=FILT?q:softBlur(q,0,0,q.width,q.width,q.width/f,bub,'fb');if(FILT)ctx.filter=`blur(${((bub.bl||0)*Rr*.09+p*Rr*.3).toFixed(1)}px)`;
+      ctx.globalAlpha=1-p*.7;ctx.drawImage(lc,X-hw,Y-hw,hw*2,hw*2);ctx.globalAlpha=1;ctx.filter='none';continue}
     if(bub.pop&&bub.snap){const pt=bub.pop.t,sw=1+.1*Math.min(1,pt/.07),q=bub.snap,hw=q.width/2*sw;let al;
       if(!bub.pop.sprayed&&pt>=.07){bub.pop.sprayed=1; /* the photo breaks up into fine coloured particles plus white sparkle sampled from the bubble that drift outward and fade */
         const W2=q.width,id=q.getContext('2d').getImageData(0,0,W2,W2).data,stp=Math.max(2,W2/20),hs=W2/2;
@@ -210,8 +212,10 @@ function render(){
        mk.g.setTransform(1,0,0,1,0,0);mk.g.globalCompositeOperation='source-in';mk.g.drawImage(bub.pc,o-oq,o-oq,oq*2,oq*2);
        ctx.globalAlpha=.96;ctx.drawImage(mk,X-o,Y-o);ctx.globalAlpha=1}}}
     /* depth of field: a bubble covered by newer ones goes soft (re-sample what was just drawn at low resolution and lay it back over the bubble) */
-    if((bub.bl||0)>.03&&!bub.pop&&!bub.far){const o=Math.ceil(mR*1.3),c=softBlur(cv,X-o,Y-o,o*2,o*2,o*2/(2+bub.bl*26),bub,'dof');{const w=c.width,g=c.g,rg=g.createRadialGradient(w/2,w/2,w*.3,w/2,w/2,w*.5);rg.addColorStop(0,'#000');rg.addColorStop(.6,'rgba(0,0,0,.8)');rg.addColorStop(1,'rgba(0,0,0,0)');g.globalCompositeOperation='destination-in';g.fillStyle=rg;g.fillRect(0,0,w,w);g.globalCompositeOperation='source-over'} /* soft round edge, no seam */
-      ctx.globalAlpha=Math.min(1,.35+bub.bl*1.6);ctx.drawImage(c,X-o,Y-o,o*2,o*2);ctx.globalAlpha=1}
+    if((bub.bl||0)>.03&&!bub.pop&&!bub.far){const o=Math.ceil(mR*1.3);let c;
+      if(FILT){c=tmp('dofc',o*2,o*2,bub);c.g.drawImage(cv,X-o,Y-o,o*2,o*2,0,0,o*2,o*2)}else c=softBlur(cv,X-o,Y-o,o*2,o*2,o*2/(2+bub.bl*26),bub,'dof');
+      {const w=c.width,g=c.g,rg=g.createRadialGradient(w/2,w/2,w*.3,w/2,w/2,w*.5);rg.addColorStop(0,'#000');rg.addColorStop(.6,'rgba(0,0,0,.8)');rg.addColorStop(1,'rgba(0,0,0,0)');g.globalCompositeOperation='destination-in';g.fillStyle=rg;g.fillRect(0,0,w,w);g.globalCompositeOperation='source-over'} /* soft round edge, no seam */
+      if(FILT)ctx.filter=`blur(${(bub.bl*Rr*.09).toFixed(1)}px)`;ctx.globalAlpha=Math.min(1,.35+bub.bl*1.6);ctx.drawImage(c,X-o,Y-o,o*2,o*2);ctx.globalAlpha=1;ctx.filter='none'}
     if((bub.pop||bub.far)&&!bub.snap){bub.snapR=Rr;const o=Math.ceil(mR*1.15),c=document.createElement('canvas');c.width=c.height=o*2;const g=c.getContext('2d');g.drawImage(cv,X-o,Y-o,o*2,o*2,0,0,o*2,o*2);g.globalCompositeOperation='destination-in';g.translate(o-X,o-Y);g.fill(sp);bub.snap=c}}
   // particles of popped photos, then fine droplets
   for(const b of bits){ctx.globalAlpha=Math.max(0,b.l)*b.a*.95;if(b.fl){const z=b.s*2;ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.ro);ctx.drawImage(b.fl,-z/2,-z/2,z,z);ctx.restore();continue}const z=b.s*(.5+.5*b.l)*2.6;ctx.drawImage(SOFT[b.k],b.x-z,b.y-z,z*2,z*2)}ctx.globalAlpha=1;
@@ -256,7 +260,7 @@ bub.vr+=(bub.tr-bub.r)*dt*55;bub.vr*=Math.exp(-dt*15);bub.r=Math.max(0,bub.r+bub
   /* how many newer bubbles overlap each bubble on screen: 1 overlap = clearly soft, 2 or more = fully blurred */
   {const L=bubs.filter(b=>!b.flake&&!b.dead&&b.r>.01),P2=L.map(b=>{const q=proj(b);return[q.sx*A,q.sy,b.r*q.k]});
    for(let i=0;i<L.length;i++){let n=0;for(let j=i+1;j<L.length;j++){const dx=P2[i][0]-P2[j][0],dy=P2[i][1]-P2[j][1];if(Math.hypot(dx,dy)<(P2[i][2]+P2[j][2])*.8)n+=L[j].plain?.4:1}
-     const b=L[i],tg=b===act?0:Math.min(1,n/2);b.bl=(b.bl||0)+(tg-(b.bl||0))*Math.min(1,dt*2.5)}}
+     const b=L[i],sm=Math.max(0,Math.min(1,(.2-P2[i][2])/.06)),tg=b===act?0:Math.min(1,n/2)*sm /* only bubbles that are already smallish on screen blur */;b.bl=(b.bl||0)+(tg-(b.bl||0))*Math.min(1,dt*2.5)}}
   /* the same photo showing twice: the older copy bursts */
   {const seen=new Map();for(const b of bubs){if(!b.img||b.pop||b.dead||b.age>=13)continue;const o=seen.get(b.img);if(o){const old=o.born<b.born?o:b,nw=old===o?b:o;if(old!==act){old.pop={t:0};seen.set(b.img,nw)}else seen.set(b.img,old)}else seen.set(b.img,b)}}
   {const live=bubs.filter(b=>b.img&&!b.pop&&!b.dead&&b.age<13);if(live.length>15&&popGap<=0){let o=null;for(const b of live)if(b!==act&&(!o||b.born<o.born))o=b;if(o){o.pop={t:0};popGap=.45}}}
