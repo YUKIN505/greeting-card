@@ -153,6 +153,10 @@ function render(){
     /* soap-bubble pop: a photo that grows really large on screen bursts. It swells for a split second, then the film vanishes into a thin
        shimmering ring that flies outward and fades, with fine droplets spraying all around */
     if(bub.img&&!bub.pop&&(br>.42||(bub===act&&ptr.down&&bub.ht>2.4))){ /* also pops after ~2.4 s of holding, so far-away or zoomed-out bubbles that can't reach the size still burst */bub.pop={t:0};if(act===bub)act=null}
+    /* fading away: in its last 2.5 s a bubble is drawn from a snapshot that gets blurrier (down-sampled) and fainter as it shrinks, like it is drifting far off */
+    if(!bub.flake&&!bub.pop&&bub.age>=12.5&&!bub.far)bub.far=1;
+    if(bub.far&&bub.snap&&!bub.pop){const p=Math.min(1,(bub.age-12.5)/2.5),q=bub.snap,sc=Rr/bub.snapR,hw=q.width/2*sc,f=1+p*p*14,m=Math.max(3,Math.round(q.width/f)),lc=tmp('fb',m,m,bub);
+      lc.g.imageSmoothingQuality='high';lc.g.drawImage(q,0,0,m,m);ctx.globalAlpha=1-p*.6;ctx.drawImage(lc,X-hw,Y-hw,hw*2,hw*2);ctx.globalAlpha=1;continue}
     if(bub.pop&&bub.snap){const pt=bub.pop.t,sw=1+.1*Math.min(1,pt/.07),q=bub.snap,hw=q.width/2*sw;let al;
       if(!bub.pop.sprayed&&pt>=.07){bub.pop.sprayed=1; /* the photo breaks up into fine coloured particles plus white sparkle sampled from the bubble that drift outward and fade */
         const W2=q.width,id=q.getContext('2d').getImageData(0,0,W2,W2).data,stp=Math.max(2,W2/26),hs=W2/2;
@@ -198,7 +202,7 @@ function render(){
        for(let i=0;i<N;i++){const f=ms-fw*i/(N-1);mk.g.setTransform(f,0,0,f,o-X*f,o-Y*f);mk.g.fill(sp)} /* shrinking copies of the live outline add up to a smooth feather */
        mk.g.setTransform(1,0,0,1,0,0);mk.g.globalCompositeOperation='source-in';mk.g.drawImage(bub.pc,o-oq,o-oq,oq*2,oq*2);
        ctx.globalAlpha=.96;ctx.drawImage(mk,X-o,Y-o);ctx.globalAlpha=1}}}
-    if(bub.pop&&!bub.snap){const o=Math.ceil(mR*1.15),c=document.createElement('canvas');c.width=c.height=o*2;const g=c.getContext('2d');g.drawImage(cv,X-o,Y-o,o*2,o*2,0,0,o*2,o*2);g.globalCompositeOperation='destination-in';g.translate(o-X,o-Y);g.fill(sp);bub.snap=c}}
+    if((bub.pop||bub.far)&&!bub.snap){bub.snapR=Rr;const o=Math.ceil(mR*1.15),c=document.createElement('canvas');c.width=c.height=o*2;const g=c.getContext('2d');g.drawImage(cv,X-o,Y-o,o*2,o*2,0,0,o*2,o*2);g.globalCompositeOperation='destination-in';g.translate(o-X,o-Y);g.fill(sp);bub.snap=c}}
   // particles of popped photos, then fine droplets
   for(const b of bits){ctx.globalAlpha=Math.max(0,b.l)*b.a*.95;if(b.fl){const z=b.s*2;ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.ro);ctx.drawImage(b.fl,-z/2,-z/2,z,z);ctx.restore();continue}const z=b.s*(.5+.5*b.l)*2.6;ctx.drawImage(SOFT[b.k],b.x-z,b.y-z,z*2,z*2)}ctx.globalAlpha=1;
   for(const q of drops){const a=q.l*q.l;const g=ctx.createRadialGradient(q.x-q.r*.3,q.y-q.r*.3,0,q.x,q.y,q.r);g.addColorStop(0,`rgba(255,255,255,${(.95*a).toFixed(3)})`);g.addColorStop(.6,`rgba(235,242,255,${(.35*a).toFixed(3)})`);g.addColorStop(.85,`rgba(170,190,225,${(.55*a).toFixed(3)})`);g.addColorStop(1,`rgba(170,190,225,0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(q.x,q.y,q.r,0,Math.PI*2);ctx.fill()}
@@ -291,7 +295,7 @@ function mkFlake(){
 cv.addEventListener('pointerdown',e=>{
   cv.setPointerCapture?.(e.pointerId);
   const[x,y]=pos(e);if(glow.s<.05){glow.x=x;glow.y=y}
-  {let hit=null,best=1e9;for(let n=bubs.length-1;n>=0;n--){const b=bubs[n];if(b.age>=13||b.pop||b.flake||b.plain)continue; /* only photo bubbles can be picked up and scaled */const pj=proj(b),d=Math.hypot((x-pj.sx)*A,y-pj.sy),rr=b.r*pj.k;if(d<rr){hit=b;break}}
+  {let hit=null,best=1e9;for(let n=bubs.length-1;n>=0;n--){const b=bubs[n];if(b.age>=12.5||b.far||b.pop||b.flake||b.plain)continue; /* only photo bubbles can be picked up and scaled */const pj=proj(b),d=Math.hypot((x-pj.sx)*A,y-pj.sy),rr=b.r*pj.k;if(d<rr){hit=b;break}}
    if(!hit){mkBub(x,y,(Math.random()-.5)*.03,-.01,0);lastBub=performance.now();trav=0} /* tap or click off a photo blows a new photo bubble */
    if(hit){bubs.splice(bubs.indexOf(hit),1);bubs.push(hit);const pj=proj(hit);hit.cz0=pj.cz;hit.r1=Math.min(.5,Math.max(hit.r,hit.r0||0)*1.3);hit.tr=hit.r1;hit.ht=0;hit.dx=hit.dy=0;act=hit}}Object.assign(ptr,{x,y,down:true,in:true,cell:cellAt(x,y),sy:y,sv:stretchT});
   const c=ptr.cell;
