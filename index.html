@@ -151,10 +151,12 @@ function render(){
        shimmering ring that flies outward and fades, with fine droplets spraying all around */
     if(bub.img&&!bub.pop&&br>.42){bub.pop={t:0};if(act===bub)act=null}
     if(bub.pop&&bub.snap){const pt=bub.pop.t,sw=1+.1*Math.min(1,pt/.07),q=bub.snap,hw=q.width/2*sw;let al;
-      if(!bub.pop.sprayed&&pt>=.07){bub.pop.sprayed=1; /* the photo breaks up into ~600 soft round coloured particles sampled from the bubble that drift outward and fade */
-        const W2=q.width,id=q.getContext('2d').getImageData(0,0,W2,W2).data,stp=Math.max(2,W2/30),hs=W2/2;
+      if(!bub.pop.sprayed&&pt>=.07){bub.pop.sprayed=1; /* the photo breaks up into fine coloured particles plus white sparkle sampled from the bubble that drift outward and fade */
+        const W2=q.width,id=q.getContext('2d').getImageData(0,0,W2,W2).data,stp=Math.max(2,W2/40),hs=W2/2;
         for(let gy=stp/2;gy<W2;gy+=stp)for(let gx=stp/2;gx<W2;gx+=stp){const ix=((gy|0)*W2+(gx|0))*4;if(id[ix+3]<50)continue;const dx=(gx-hs)*sw,dy=(gy-hs)*sw,dd=Math.hypot(dx,dy)+1,v=mR*(.5+Math.random()*1.1)*(.4+dd/hs),ja=(Math.random()-.5)*.6,ca=Math.cos(ja),sa=Math.sin(ja),ux=dx/dd,uy=dy/dd;
-          bits.push({x:X+dx,y:Y+dy,vx:(ux*ca-uy*sa)*v+(Math.random()-.5)*mR*.4,vy:(ux*sa+uy*ca)*v+(Math.random()-.5)*mR*.4-mR*.15,s:stp*sw*(.35+Math.random()*.35),c:`rgb(${id[ix]},${id[ix+1]},${id[ix+2]})`,a:id[ix+3]/255,l:1,d:1/(.55+Math.random()*.6)})}
+          bits.push({x:X+dx,y:Y+dy,vx:(ux*ca-uy*sa)*v+(Math.random()-.5)*mR*.4,vy:(ux*sa+uy*ca)*v+(Math.random()-.5)*mR*.4-mR*.15,s:Math.max(.6*dpr,stp*sw*(.12+Math.random()*.14)),c:`rgb(${id[ix]},${id[ix+1]},${id[ix+2]})`,a:id[ix+3]/255,l:1,d:1/(.55+Math.random()*.6)})}
+        for(let i=0;i<700;i++){const da=Math.random()*6.283,rr0=Math.sqrt(Math.random())*mR*sw,v=mR*(.5+Math.random()*1.4)*(.4+rr0/mR),wb=200+Math.random()*55; /* plenty of fine white sparkle mixed in */
+          bits.push({x:X+Math.cos(da)*rr0,y:Y+Math.sin(da)*rr0,vx:Math.cos(da)*v+(Math.random()-.5)*mR*.4,vy:Math.sin(da)*v+(Math.random()-.5)*mR*.4-mR*.15,s:Math.max(.6*dpr,mR*(.006+Math.random()*.012)),c:`rgb(${wb|0},${wb|0},255)`,a:.95,l:1,d:1/(.6+Math.random()*.7)})}
         for(let i=0;i<10;i++){const da=Math.random()*6.283,v=mR*(1.8+Math.random()*2);drops.push({x:X+Math.cos(da)*mR,y:Y+Math.sin(da)*mR,vx:Math.cos(da)*v,vy:Math.sin(da)*v,r:Math.max(2,Rr*(.012+Math.random()*.025)),l:1})}}
       al=pt<.07?1:Math.max(0,1-(pt-.07)/.04);
       if(al>0){ctx.globalAlpha=al;ctx.drawImage(q,X-hw,Y-hw,hw*2,hw*2);if(pt<.09){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.18*(1-pt/.09);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(X,Y,mR*sw,0,6.283);ctx.fill();ctx.globalCompositeOperation='source-over'}ctx.globalAlpha=1}
@@ -191,7 +193,7 @@ function render(){
        ctx.globalAlpha=.96;ctx.drawImage(mk,X-o,Y-o);ctx.globalAlpha=1}}}
     if(bub.pop&&!bub.snap){const o=Math.ceil(mR*1.15),c=document.createElement('canvas');c.width=c.height=o*2;const g=c.getContext('2d');g.drawImage(cv,X-o,Y-o,o*2,o*2,0,0,o*2,o*2);g.globalCompositeOperation='destination-in';g.translate(o-X,o-Y);g.fill(sp);bub.snap=c}}
   // particles of popped photos, then fine droplets
-  for(const b of bits){ctx.globalAlpha=Math.max(0,b.l)*b.a*.95;ctx.fillStyle=b.c;const z=b.s*(.5+.5*b.l);ctx.beginPath();ctx.arc(b.x,b.y,z,0,6.283);ctx.fill()}ctx.globalAlpha=1;
+  for(const b of bits){ctx.globalAlpha=Math.max(0,b.l)*b.a*.95;ctx.fillStyle=b.c;const z=b.s*(.5+.5*b.l);if(z<1.6)ctx.fillRect(b.x-z,b.y-z,z*2,z*2);else{ctx.beginPath();ctx.arc(b.x,b.y,z,0,6.283);ctx.fill()}}ctx.globalAlpha=1;
   for(const q of drops){const a=q.l*q.l;const g=ctx.createRadialGradient(q.x-q.r*.3,q.y-q.r*.3,0,q.x,q.y,q.r);g.addColorStop(0,`rgba(255,255,255,${(.95*a).toFixed(3)})`);g.addColorStop(.6,`rgba(235,242,255,${(.35*a).toFixed(3)})`);g.addColorStop(.85,`rgba(170,190,225,${(.55*a).toFixed(3)})`);g.addColorStop(1,`rgba(170,190,225,0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(q.x,q.y,q.r,0,Math.PI*2);ctx.fill()}
   // ripple rings
   // fireflies
