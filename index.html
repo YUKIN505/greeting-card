@@ -89,10 +89,10 @@ const ro=new ResizeObserver(size);ro.observe(cv);size();
 
 // 3D camera: moving the cursor left/right turns the world around the Y axis.
 // Bubbles live at (x, y, z) in world space and are drawn as billboards that always face the viewer.
-const CF=2.2;let yaw=0,yawV=0,ZM=1,zT=1,pinch=null; // ZM: pinch zoom of the bubble world (0.35x to 2.5x), eased toward zT
+const CF=2.2;let yaw=0,yawV=0,roll=0,rollV=0,ZM=1,zT=1,pinch=null; // ZM: pinch zoom of the bubble world (0.35x to 2.5x), eased toward zT
 const zoomBy=f=>{zT=Math.max(.35,Math.min(2.5,zT*f))};
-function proj(b){const c=Math.cos(yaw),s=Math.sin(yaw),wx=(b.x-.5)*A,wz=b.z||0,rx=wx*c-wz*s,rz=wx*s+wz*c,k=CF/(CF+rz)*ZM;return{sx:.5+rx*k/A,sy:.5+(b.y-.5)*k,k,cz:rz}}
-function unproj(sx,sy,cz){const k=CF/(CF+cz)*ZM,rx=(sx-.5)*A/k,ry=(sy-.5)/k,c=Math.cos(yaw),s=Math.sin(yaw);return{x:(rx*c+cz*s)/A+.5,y:ry+.5,z:-rx*s+cz*c}}
+function proj(b){const c=Math.cos(yaw),s=Math.sin(yaw),wx=(b.x-.5)*A,wz=b.z||0,rx=wx*c-wz*s,rz=wx*s+wz*c,k=CF/(CF+rz)*ZM,px=rx*k,py=(b.y-.5)*k,cr=Math.cos(roll),sr=Math.sin(roll);return{sx:.5+(px*cr-py*sr)/A,sy:.5+px*sr+py*cr,k,cz:rz}}
+function unproj(sx,sy,cz){const k=CF/(CF+cz)*ZM,cr=Math.cos(roll),sr=Math.sin(roll),qx=(sx-.5)*A,qy=sy-.5,rx=(qx*cr+qy*sr)/k,ry=(-qx*sr+qy*cr)/k,c=Math.cos(yaw),s=Math.sin(yaw);return{x:(rx*c+cz*s)/A+.5,y:ry+.5,z:-rx*s+cz*c}}
 
 const nz=document.createElement('canvas');nz.width=nz.height=256;
 {const nx=nz.getContext('2d'),nd=nx.createImageData(256,256);for(let i=0;i<nd.data.length;i+=4){const v=Math.random()*255;nd.data[i]=nd.data[i+1]=nd.data[i+2]=v;nd.data[i+3]=255}nx.putImageData(nd,0,0)}
@@ -218,7 +218,9 @@ bub.vr+=(bub.tr-bub.r)*dt*55;bub.vr*=Math.exp(-dt*15);bub.r=Math.max(0,bub.r+bub
   if(held===4||held===6)hit(held);
   ZM+=(zT-ZM)*Math.min(1,dt*10);
   /* cursor sets the spin speed: centre = still, further right = faster one way, further left = faster the other way */
-  {const off=ptr.in?ptr.x-.5:0,dz=.03,tv=Math.sign(off)*Math.max(0,Math.abs(off)-dz)/(.5-dz)*.6;yawV+=(tv-yawV)*Math.min(1,dt*3);yaw=(yaw+yawV*dt)%(Math.PI*2)}
+  {const off=ptr.in?ptr.x-.5:0,dz=.03,tv=Math.sign(off)*Math.max(0,Math.abs(off)-dz)/(.5-dz)*.6;yawV+=(tv-yawV)*Math.min(1,dt*3);yaw=(yaw+yawV*dt)%(Math.PI*2);
+   /* cursor near the centre (where the Y spin stops) slowly rolls the world around the Z axis instead */
+   const cw=ptr.in?Math.max(0,1-Math.abs(off)/.12):0;rollV+=(cw*.35-rollV)*Math.min(1,dt*3);roll=(roll+rollV*dt)%(Math.PI*2)}
   ripples.length=0; // ripple effect turned off: it made the bubbles wiggle
   render();requestAnimationFrame(step);
 }
