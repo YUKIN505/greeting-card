@@ -235,6 +235,8 @@ bub.vr+=(bub.tr-bub.r)*dt*55;bub.vr*=Math.exp(-dt*15);bub.r=Math.max(0,bub.r+bub
   for(const q of drops){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=Math.exp(-dt*3);q.vy=q.vy*Math.exp(-dt*3)+H*.25*dt;q.l-=dt*1.4}drops=drops.filter(q=>q.l>0);
   /* more than 15 photos on screen: the oldest ones pop one by one (one every 0.45 s) */
   popGap=Math.max(0,popGap-dt);
+  /* the same photo showing twice: the older copy bursts */
+  {const seen=new Map();for(const b of bubs){if(!b.img||b.pop||b.dead||b.age>=13)continue;const o=seen.get(b.img);if(o){const old=o.born<b.born?o:b,nw=old===o?b:o;if(old!==act){old.pop={t:0};seen.set(b.img,nw)}else seen.set(b.img,old)}else seen.set(b.img,b)}}
   {const live=bubs.filter(b=>b.img&&!b.pop&&!b.dead&&b.age<13);if(live.length>15&&popGap<=0){let o=null;for(const b of live)if(b!==act&&(!o||b.born<o.born))o=b;if(o){o.pop={t:0};popGap=.45}}}
   for(const b of bits){b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.exp(-dt*2.2);b.vy=b.vy*Math.exp(-dt*2.2)+H*.08*dt;if(b.fl)b.ro+=b.vro*dt;b.l-=dt*b.d}bits=bits.filter(b=>b.l>0);
   bubs=bubs.filter(b=>!b.dead);
