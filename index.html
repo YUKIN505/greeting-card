@@ -149,7 +149,7 @@ function render(){
     sp.closePath();
     /* soap-bubble pop: a photo that grows really large on screen bursts. It swells for a split second, then the film vanishes into a thin
        shimmering ring that flies outward and fades, with fine droplets spraying all around */
-    if(bub.img&&!bub.pop&&br>.42){bub.pop={t:0};if(act===bub)act=null}
+    if(bub.img&&!bub.pop&&(br>.42||(bub===act&&ptr.down&&bub.ht>2.4))){ /* also pops after ~2.4 s of holding, so far-away or zoomed-out bubbles that can't reach the size still burst */bub.pop={t:0};if(act===bub)act=null}
     if(bub.pop&&bub.snap){const pt=bub.pop.t,sw=1+.1*Math.min(1,pt/.07),q=bub.snap,hw=q.width/2*sw;let al;
       if(!bub.pop.sprayed&&pt>=.07){bub.pop.sprayed=1; /* the photo breaks up into fine coloured particles plus white sparkle sampled from the bubble that drift outward and fade */
         const W2=q.width,id=q.getContext('2d').getImageData(0,0,W2,W2).data,stp=Math.max(2,W2/40),hs=W2/2;
