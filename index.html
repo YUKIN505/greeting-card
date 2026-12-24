@@ -68,7 +68,7 @@ const PZOOM={17:.72};
 // captions (photo number -> text), shown curved along the bottom inside the bubble's edge when the photo is tapped
 const CAPS={9:'scotch egg',11:'Natural History Museum in London',13:'Barbican Center',19:'at DaveBusters',20:'Yuki’s cat sculpture',21:'Pennsylvania trip',22:'Hiking in Pennsylvania',23:'fruits from grandpa’s garden'};
 document.fonts&&document.fonts.load("500 16px Poppins").catch(()=>{});
-const PH=Array.from({length:23},(_,i)=>{const m=new Image();m.z=PZOOM[i+1];m.cap=CAPS[i+1];m.onload=()=>{try{m.sph=sphere(m)}catch(e){}};m.src=`photos/p${String(i+1).padStart(2,'0')}.jpg`;return m});
+const PH=Array.from({length:24},(_,i)=>{const m=new Image();m.z=PZOOM[i+1];m.cap=CAPS[i+1];m.onload=()=>{try{m.sph=sphere(m)}catch(e){}};m.src=`photos/p${String(i+1).padStart(2,'0')}.jpg`;return m});
 // bake a square copy of each photo with a gentle spherical bulge (centre magnified, edges pulled round)
 function sphere(im){
   const S=1280,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';const sc=Math.max(S/im.naturalWidth,S/im.naturalHeight),iw=im.naturalWidth*sc,ih=im.naturalHeight*sc;
