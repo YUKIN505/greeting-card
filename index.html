@@ -66,7 +66,7 @@ const sun={x:.5,y:.5,s:0,c:[255,236,170]};
 // per-photo zoom-out override (photo number -> scale; others use 1/sqrt(aspect)): wide shots that lose too much in a round bubble; the gap is filled with a soft blurred copy of the same photo
 const PZOOM={17:.72};
 // captions (photo number -> text), shown curved along the bottom inside the bubble's edge when the photo is tapped
-const CAPS={9:'scotch egg',11:'Natural History Museum in London',13:'Barbican Center',19:'at DaveBusters',20:'Yukis cat sculpture',21:'Pennsylvania trip',22:'Hiking in Pennsylvania',23:'fruits from grandpas garden'};
+const CAPS={9:'scotch egg',11:'Natural History Museum in London',13:'Barbican Center',19:'at DaveBusters',20:'Yuki’s cat sculpture',21:'Pennsylvania trip',22:'Hiking in Pennsylvania',23:'fruits from grandpa’s garden'};
 document.fonts&&document.fonts.load("500 16px Poppins").catch(()=>{});
 const PH=Array.from({length:23},(_,i)=>{const m=new Image();m.z=PZOOM[i+1];m.cap=CAPS[i+1];m.onload=()=>{try{m.sph=sphere(m)}catch(e){}};m.src=`photos/p${String(i+1).padStart(2,'0')}.jpg`;return m});
 // bake a square copy of each photo with a gentle spherical bulge (centre magnified, edges pulled round)
@@ -102,17 +102,31 @@ function size(){
 const ro=new ResizeObserver(size);ro.observe(cv);size();
 
 // soft clouds drifting slowly behind the bubbles: a few pre-blurred sprites, so each frame is only a handful of drawImage calls
-const CLOUDS=(()=>{const mk=seed=>{let r=seed;const rnd=()=>(r=(r*16807)%2147483647)/2147483647;
-  const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');
-  for(let i=0;i<16;i++){const x=90+rnd()*332,y=150-Math.sin((x-90)/332*Math.PI)*55*rnd()-10,rr=38+rnd()*52,gr=g.createRadialGradient(x,y,0,x,y,rr);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.72,'rgba(255,255,255,.95)');gr.addColorStop(.88,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,rr,0,7);g.fill()}
-  g.globalCompositeOperation='source-atop';const sh=g.createLinearGradient(0,70,0,230);sh.addColorStop(0,'rgba(255,255,255,0)');sh.addColorStop(.5,'rgba(200,212,232,.45)');sh.addColorStop(1,'rgba(160,178,210,.9)');g.fillStyle=sh;g.fillRect(0,0,512,256); /* soft blue-grey underside so white clouds read on the pale sky */
-  const sm=document.createElement('canvas');sm.width=256;sm.height=128;const sg=sm.getContext('2d');sg.imageSmoothingQuality='high';sg.drawImage(c,0,0,256,128);
-  const out=document.createElement('canvas');out.width=512;out.height=256;const og=out.getContext('2d');og.imageSmoothingQuality='high';og.drawImage(sm,0,0,512,256);return out};
-  const L=[];for(let i=0;i<7;i++){L.push({img:mk(1234+i*977),y:.05+((i*.37)%1)*.8,x:(i*.29)%1,s:.7+((i*.53)%1)*.9,v:.004+((i*.61)%1)*.006,a:.75+((i*.41)%1)*.2,ph:i*1.7})}return L})();
-let cloudT=performance.now();
-function drawClouds(){const now=performance.now(),dt=Math.min(.1,(now-cloudT)/1000);cloudT=now;const calm=mqCalm.matches?.3:1,dk=mqDark.matches?.35:1;
-  for(const c of CLOUDS){c.x+=c.v*calm*dt;const w=W*.42*c.s,h=w*.5,span=1+w/W*2,x=((c.x%span)+span)%span*W-w,y=c.y*H+Math.sin(now/9000+c.ph)*H*.012-h*.5;
-    ctx.globalAlpha=c.a*dk*(.85+.15*Math.sin(now/7000+c.ph*2));ctx.drawImage(c.img,x,y,w,h)}ctx.globalAlpha=1}
+const CLOUDS=(()=>{
+  /* each cloud is built from a random mix of puffs: billowy cumulus (tall domes on a flat base), long low banks, or small wisps; then lightly softened */
+  const mk=(seed,kind)=>{let r=seed;const rnd=()=>(r=(r*16807)%2147483647)/2147483647;
+    const CW2=640,CH2=320,c=document.createElement('canvas');c.width=CW2;c.height=CH2;const g=c.getContext('2d');
+    const base=CH2*.74,L=kind===1?80:kind===2?200:150,R=kind===1?560:kind===2?440:490,n=kind===1?30:kind===2?13:24;
+    const puff=(x,y,rr,a)=>{const gr=g.createRadialGradient(x,y-rr*.15,0,x,y,rr);gr.addColorStop(0,`rgba(255,255,255,${a})`);gr.addColorStop(.7,`rgba(255,255,255,${a*.95})`);gr.addColorStop(.88,`rgba(255,255,255,${a*.45})`);gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,rr,0,7);g.fill()};
+    for(let k=0;k<n;k++){const u=rnd(),x=L+u*(R-L),edge=Math.sin(u*Math.PI);let rr,y;
+      if(kind===1){rr=(18+rnd()*26)*(.6+edge*.5);y=base-rr*.3-rnd()*20*edge}            /* long low bank */
+      else if(kind===2){rr=(16+rnd()*22)*(.6+edge*.6);y=base-18-rnd()*30*edge}           /* small wisp */
+      else{rr=(30+rnd()*50)*(.5+edge*.8);y=base-rr*.4-rnd()*rr*.85*edge}               /* cumulus: taller in the middle */
+      y=Math.min(y,base-rr*.25);puff(x,y,rr,.85+rnd()*.15)}
+    g.globalCompositeOperation='destination-out';{const bg=g.createLinearGradient(0,base-14,0,base+22);bg.addColorStop(0,'rgba(0,0,0,0)');bg.addColorStop(1,'#000');g.fillStyle=bg;g.fillRect(0,base-14,CW2,CH2)} /* soft, flat-ish base like a real cumulus */
+    g.globalCompositeOperation='source-atop';const sh=g.createLinearGradient(0,base-150,0,base+6);sh.addColorStop(0,'rgba(255,255,255,0)');sh.addColorStop(.55,'rgba(206,217,235,.3)');sh.addColorStop(1,'rgba(172,188,215,.7)');g.fillStyle=sh;g.fillRect(0,0,CW2,CH2);
+    const sm=document.createElement('canvas');sm.width=320;sm.height=160;const sg=sm.getContext('2d');sg.imageSmoothingQuality='high';sg.drawImage(c,0,0,320,160);
+    const out=document.createElement('canvas');out.width=CW2;out.height=CH2;const og=out.getContext('2d');og.imageSmoothingQuality='high';og.drawImage(sm,0,0,CW2,CH2);return out};
+  const L=[];let sd=4321;const R=()=>(sd=(sd*48271)%2147483647)/2147483647;
+  for(let i=0;i<8;i++){const kind=i%4===1?1:i%4===3?2:0;L.push({lay:0,img:mk(1000+i*7919,kind),y:.04+R()*.62,x:R(),s:(kind===2?.45:kind===1?1.1:.7)+R()*.5,v:.004+R()*.006,a:.72+R()*.22,ph:i*1.7})}
+  /* low clouds that pass between and in front of the photos */
+  for(let i=0;i<2;i++)L.push({lay:1,img:mk(77000+i*313,i?1:0),y:.72+R()*.12,x:R(),s:.9+R()*.5,v:.007+R()*.006,a:.85,ph:9+i});
+  for(let i=0;i<2;i++)L.push({lay:2,img:mk(99000+i*577,i?0:1),y:.82+R()*.08,x:R()+.5,s:1.1+R()*.5,v:.009+R()*.006,a:.78,ph:13+i});
+  return L})();
+let cloudT=performance.now(),cloudDt=0;
+function drawClouds(lay){const now=performance.now();if(!lay){cloudDt=Math.min(.1,(now-cloudT)/1000);cloudT=now}const calm=mqCalm.matches?.3:1,dk=mqDark.matches?.35:1;
+  for(const c of CLOUDS){if(c.lay!==(lay||0))continue;c.x+=c.v*calm*cloudDt;const w=W*.42*c.s,h=w*.5,span=1+w/W*2,x=((c.x%span)+span)%span*W-w,y=c.y*H+Math.sin(now/9000+c.ph)*H*.012-h*.5;
+    ctx.globalAlpha=c.a*dk*(.9+.1*Math.sin(now/7000+c.ph*2));ctx.drawImage(c.img,x,y,w,h)}ctx.globalAlpha=1;return 0}
 
 // 3D camera: moving the cursor left/right turns the world around the Y axis.
 // Bubbles live at (x, y, z) in world space and are drawn as billboards that always face the viewer.
@@ -169,7 +183,8 @@ function render(){
   nzPat=nzPat||ctx.createPattern(nz,'repeat');
   ctx.globalCompositeOperation='overlay';ctx.globalAlpha=.07;ctx.fillStyle=nzPat;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   drawClouds();
-  for(const bub of [...bubs.filter(b=>b.flake&&!b.front),...bubs.filter(b=>!b.flake),...bubs.filter(b=>b.flake&&b.front)])if(bub.r>.01){ /* most snowflakes behind photos, about 1 in 5 in front; otherwise newest in front */
+  const dl=[...bubs.filter(b=>b.flake&&!b.front),...bubs.filter(b=>!b.flake),...bubs.filter(b=>b.flake&&b.front)],dMid=Math.ceil(dl.length*.55);let di=0;if(!dl.length)drawClouds(1);
+  for(const bub of dl)if((++di===dMid&&drawClouds(1)),bub.r>.01){ /* low clouds (layer 1) are drawn part-way through, so they sit between older and newer photos */ /* most snowflakes behind photos, about 1 in 5 in front; otherwise newest in front */
     const pj=proj(bub),bx=pj.sx,by=pj.sy,br=bub.r*pj.k;
     if(bub.flake){
       // frosted, semi-translucent glass snowflake that tumbles in 3D as the cursor moves (no shadow)
@@ -261,6 +276,7 @@ function render(){
       {const w=c.width,g=c.g,rg=g.createRadialGradient(w/2,w/2,w*.3,w/2,w/2,w*.5);rg.addColorStop(0,'#000');rg.addColorStop(.6,'rgba(0,0,0,.8)');rg.addColorStop(1,'rgba(0,0,0,0)');g.globalCompositeOperation='destination-in';g.fillStyle=rg;g.fillRect(0,0,w,w);g.globalCompositeOperation='source-over'} /* soft round edge, no seam */
       if(FILT)ctx.filter=`blur(${(bub.bl*Rr*.09).toFixed(1)}px)`;ctx.globalAlpha=Math.min(1,.35+bub.bl*1.6);ctx.drawImage(c,X-o,Y-o,o*2,o*2);ctx.globalAlpha=1;ctx.filter='none'}
     if((bub.pop||bub.far)&&!bub.snap){bub.snapR=Rr;const o=Math.ceil(mR*1.15),c=document.createElement('canvas');c.width=c.height=o*2;const g=c.getContext('2d');g.drawImage(cv,X-o,Y-o,o*2,o*2,0,0,o*2,o*2);g.globalCompositeOperation='destination-in';g.translate(o-X,o-Y);g.fill(sp);bub.snap=c}}
+  drawClouds(2); /* a couple of low clouds drift in front of everything */
   // particles of popped photos, then fine droplets
   for(const b of bits){ctx.globalAlpha=Math.max(0,b.l)*b.a*.95;if(b.fl){const z=b.s*2;ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.ro);ctx.drawImage(b.fl,-z/2,-z/2,z,z);ctx.restore();continue}const z=b.s*(.5+.5*b.l)*2.6;ctx.drawImage(SOFT[b.k],b.x-z,b.y-z,z*2,z*2)}ctx.globalAlpha=1;
   for(const q of drops){const a=q.l*q.l;const g=ctx.createRadialGradient(q.x-q.r*.3,q.y-q.r*.3,0,q.x,q.y,q.r);g.addColorStop(0,`rgba(255,255,255,${(.95*a).toFixed(3)})`);g.addColorStop(.6,`rgba(235,242,255,${(.35*a).toFixed(3)})`);g.addColorStop(.85,`rgba(170,190,225,${(.55*a).toFixed(3)})`);g.addColorStop(1,`rgba(170,190,225,0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(q.x,q.y,q.r,0,Math.PI*2);ctx.fill()}
