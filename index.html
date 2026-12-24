@@ -62,12 +62,19 @@ let found=new Set(),showHints=false;
 const pts=[[255,255,255],[255,150,196],[226,227,232],[130,185,255],[255,255,253],[120,226,186],[233,232,236],[190,160,255],[253,254,255],[160,205,255]].map((c,i)=>({c,w:i%2?.05:3,f:i%2,bx:.15+.7*((i*0.618)%1),by:.15+.7*((i*0.382+.2)%1),ph:i*1.7,sp:.12+.04*(i%3),e:.008+Math.random()*.04,an:Math.random()*3.14,ax:1+Math.random()*1.4,ox:0,oy:0,vx:0,vy:0}));
 const sun={x:.5,y:.5,s:0,c:[255,236,170]};
 // photos shown inside bubbles, one per bubble, cycling through all of them
-const PH=Array.from({length:18},(_,i)=>{const m=new Image();m.onload=()=>{try{m.sph=sphere(m)}catch(e){}};m.src=`photos/p${String(i+1).padStart(2,'0')}.jpg`;return m});
+// per-photo zoom-out override (photo number -> scale; others use 1/sqrt(aspect)): wide shots that lose too much in a round bubble; the gap is filled with a soft blurred copy of the same photo
+const PZOOM={17:.72};
+const PH=Array.from({length:18},(_,i)=>{const m=new Image();m.z=PZOOM[i+1];m.onload=()=>{try{m.sph=sphere(m)}catch(e){}};m.src=`photos/p${String(i+1).padStart(2,'0')}.jpg`;return m});
 // bake a square copy of each photo with a gentle spherical bulge (centre magnified, edges pulled round)
 function sphere(im){
   const S=1280,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';const sc=Math.max(S/im.naturalWidth,S/im.naturalHeight),iw=im.naturalWidth*sc,ih=im.naturalHeight*sc;
-  g.drawImage(im,(S-iw)/2,S/2-ih*.46,iw,ih);
-  const src=g.getImageData(0,0,S,S),out=g.createImageData(S,S),a=src.data,o=out.data,h=S/2,k=.25;
+  const asp=Math.max(im.naturalWidth,im.naturalHeight)/Math.min(im.naturalWidth,im.naturalHeight),z=Math.min(1,im.z||1/Math.sqrt(asp)); /* general rule: don't zoom in; long photos are shrunk so more of the scene shows */if(z<1){const t=document.createElement('canvas');t.width=t.height=24;const tg=t.getContext('2d');tg.drawImage(im,(24-iw*24/S)/2,12-ih*24/S*.5,iw*24/S,ih*24/S);const t2=document.createElement('canvas');t2.width=t2.height=160;const t2g=t2.getContext('2d');t2g.imageSmoothingQuality='high';t2g.drawImage(t,0,0,160,160);g.drawImage(t2,0,0,S,S)} /* soft blurred backdrop for zoomed-out photos */
+  if(z<1){const zw=iw*z,zh=ih*z,f=document.createElement('canvas');f.width=f.height=S;const fg=f.getContext('2d');fg.imageSmoothingQuality='high';const x0=(S-zw)/2,y0=S/2-zh*.5;fg.drawImage(im,x0,y0,zw,zh);
+   fg.globalCompositeOperation='destination-in';const e=S*.07,gr=fg.createLinearGradient(0,y0,0,y0+zh);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(e/zh,'#000');gr.addColorStop(1-e/zh,'#000');gr.addColorStop(1,'rgba(0,0,0,0)');fg.fillStyle=gr;fg.fillRect(0,0,S,S);
+   const gx=fg.createLinearGradient(x0,0,x0+zw,0);if(zw<S){gx.addColorStop(0,'rgba(0,0,0,0)');gx.addColorStop(e/zw,'#000');gx.addColorStop(1-e/zw,'#000');gx.addColorStop(1,'rgba(0,0,0,0)');fg.fillStyle=gx;fg.fillRect(0,0,S,S)}
+   g.drawImage(f,0,0)} /* feathered so the sharp photo melts into the blurred backdrop */
+  else g.drawImage(im,(S-iw)/2,S/2-ih*.46,iw,ih);
+  const src=g.getImageData(0,0,S,S),out=g.createImageData(S,S),a=src.data,o=out.data,h=S/2,k=.13;
   for(let y=0;y<S;y++)for(let x=0;x<S;x++){const nx=(x+.5-h)/h,ny=(y+.5-h)/h,r=Math.hypot(nx,ny),f=r<1?1-k*(1-r*r):1,fx=Math.min(S-1.001,Math.max(0,h+nx*f*h-.5)),fy=Math.min(S-1.001,Math.max(0,h+ny*f*h-.5)),x0=fx|0,y0=fy|0,tx=fx-x0,ty=fy-y0,i00=(y0*S+x0)*4,i10=i00+4,i01=i00+S*4,i11=i01+4,di=(y*S+x)*4; // bilinear sampling keeps it smooth
     for(let ch=0;ch<3;ch++)o[di+ch]=(a[i00+ch]*(1-tx)+a[i10+ch]*tx)*(1-ty)+(a[i01+ch]*(1-tx)+a[i11+ch]*tx)*ty;o[di+3]=255}
   g.putImageData(out,0,0);
@@ -204,7 +211,7 @@ function render(){
     {const rg=ctx.createRadialGradient(X,Y,Rr*.45,X,Y,Rr*1.04);if(bub.plain){rg.addColorStop(0,'rgba(255,255,255,0)');rg.addColorStop(.7,'rgba(255,255,255,0)');rg.addColorStop(1,'rgba(255,255,255,.3)');/* volume: light side upper-left, soft shade lower-right, no outline */const lg=ctx.createRadialGradient(X-Rr*.3,Y-Rr*.35,Rr*.2,X-Rr*.1,Y-Rr*.1,Rr*1.25);lg.addColorStop(0,'rgba(255,255,255,0)');lg.addColorStop(.62,'rgba(255,255,255,0)');lg.addColorStop(.85,'rgba(120,120,120,.08)');lg.addColorStop(1,'rgba(120,120,120,.17)');ctx.fillStyle=lg;ctx.fillRect(X-mR*1.05,Y-mR*1.05,mR*2.1,mR*2.1);const ug=ctx.createRadialGradient(X+Rr*.3,Y+Rr*.35,Rr*.25,X+Rr*.1,Y+Rr*.1,Rr*1.25);ug.addColorStop(0,'rgba(255,255,255,0)');ug.addColorStop(.65,'rgba(255,255,255,0)');ug.addColorStop(1,'rgba(255,255,255,.45)');ctx.fillStyle=ug;ctx.fillRect(X-mR*1.05,Y-mR*1.05,mR*2.1,mR*2.1)}else{rg.addColorStop(0,'rgba(255,255,255,0)');rg.addColorStop(.72,'rgba(255,255,255,0)');rg.addColorStop(.9,'rgba(255,255,255,.16)');rg.addColorStop(1,'rgba(255,255,255,.55)')} /* thin, soft rim instead of a thick white band */ctx.fillStyle=rg;ctx.fillRect(X-mR*1.05,Y-mR*1.05,mR*2.1,mR*2.1)}
     ctx.restore();
     // photo inside the bubble: soft round fade baked once, then masked every frame by the bubble's live outline so the feather follows the shape with no lag
-    {const im0=bub.img;if(im0&&im0.complete&&im0.naturalWidth){const im=im0.sph||im0,nw=im.naturalWidth||im.width,nh=im.naturalHeight||im.height;if(!bub.pc||Math.abs(Rr-bub.pcR)>bub.pcR*.2){const o=Math.ceil(Rr*1.3),PW=o*2,pc=bub.pc||(bub.pc=document.createElement('canvas'));pc.width=pc.height=PW;bub.pcR=Rr;bub.pcO=o;const px=pc.getContext('2d');px.imageSmoothingQuality='high';const D=Rr*2.5,sc=Math.max(D/nw,D/nh),iw=nw*sc,ih=nh*sc;
+    {const im0=bub.img;if(im0&&im0.complete&&im0.naturalWidth){const im=im0.sph||im0,nw=im.naturalWidth||im.width,nh=im.naturalHeight||im.height;if(!bub.pc||Math.abs(Rr-bub.pcR)>bub.pcR*.2){const o=Math.ceil(Rr*1.3),PW=o*2,pc=bub.pc||(bub.pc=document.createElement('canvas'));pc.width=pc.height=PW;bub.pcR=Rr;bub.pcO=o;const px=pc.getContext('2d');px.imageSmoothingQuality='high';const D=Rr*2.3,sc=Math.max(D/nw,D/nh),iw=nw*sc,ih=nh*sc;
       px.drawImage(im,o-iw/2,o-ih*(im0.sph?.5:.46),iw,ih);
       px.globalCompositeOperation='destination-in';const fg=px.createRadialGradient(o,o,Rr*1.12,o,o,Rr*1.3);
       for(let i=0;i<=10;i++){const u=i/10,a=.5+.5*Math.cos(Math.PI*u);fg.addColorStop(u,`rgba(0,0,0,${a.toFixed(3)})`)} /* smooth cosine falloff, no hard ring */
