@@ -65,7 +65,7 @@ const sun={x:.5,y:.5,s:0,c:[255,236,170]};
 const PH=Array.from({length:16},(_,i)=>{const m=new Image();m.onload=()=>{try{m.sph=sphere(m)}catch(e){}};m.src=`photos/p${String(i+1).padStart(2,'0')}.jpg`;return m});
 // bake a square copy of each photo with a gentle spherical bulge (centre magnified, edges pulled round)
 function sphere(im){
-  const S=1024,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';const sc=Math.max(S/im.naturalWidth,S/im.naturalHeight),iw=im.naturalWidth*sc,ih=im.naturalHeight*sc;
+  const S=1280,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';const sc=Math.max(S/im.naturalWidth,S/im.naturalHeight),iw=im.naturalWidth*sc,ih=im.naturalHeight*sc;
   g.drawImage(im,(S-iw)/2,S/2-ih*.46,iw,ih);
   const src=g.getImageData(0,0,S,S),out=g.createImageData(S,S),a=src.data,o=out.data,h=S/2,k=.25;
   for(let y=0;y<S;y++)for(let x=0;x<S;x++){const nx=(x+.5-h)/h,ny=(y+.5-h)/h,r=Math.hypot(nx,ny),f=r<1?1-k*(1-r*r):1,fx=Math.min(S-1.001,Math.max(0,h+nx*f*h-.5)),fy=Math.min(S-1.001,Math.max(0,h+ny*f*h-.5)),x0=fx|0,y0=fy|0,tx=fx-x0,ty=fy-y0,i00=(y0*S+x0)*4,i10=i00+4,i01=i00+S*4,i11=i01+4,di=(y*S+x)*4; // bilinear sampling keeps it smooth
