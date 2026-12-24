@@ -66,7 +66,7 @@ const sun={x:.5,y:.5,s:0,c:[255,236,170]};
 // per-photo zoom-out override (photo number -> scale; others use 1/sqrt(aspect)): wide shots that lose too much in a round bubble; the gap is filled with a soft blurred copy of the same photo
 const PZOOM={17:.72};
 // captions (photo number -> text), shown curved along the bottom inside the bubble's edge when the photo is tapped
-const CAPS={9:'scotch egg',11:'Natural History Museum in London',13:'Barbican Center',19:'at DaveBusters',20:'Yukis cat sculpture',21:'Pennsylvania Strip',22:'Hiking in Pennsylvania',23:'fruits from grandpas garden'};
+const CAPS={9:'scotch egg',11:'Natural History Museum in London',13:'Barbican Center',19:'at DaveBusters',20:'Yukis cat sculpture',21:'Pennsylvania trip',22:'Hiking in Pennsylvania',23:'fruits from grandpas garden'};
 document.fonts&&document.fonts.load("500 16px Poppins").catch(()=>{});
 const PH=Array.from({length:23},(_,i)=>{const m=new Image();m.z=PZOOM[i+1];m.cap=CAPS[i+1];m.onload=()=>{try{m.sph=sphere(m)}catch(e){}};m.src=`photos/p${String(i+1).padStart(2,'0')}.jpg`;return m});
 // bake a square copy of each photo with a gentle spherical bulge (centre magnified, edges pulled round)
@@ -250,8 +250,8 @@ function render(){
       ctx.restore()}
     /* caption: tapping a photo shows its caption in small Poppins, curved along the bottom inside the bubble's edge, with a very soft drop shadow; it fades in, stays while held and ~4 s after, then fades out */
     if(bub.img&&bub.img.cap&&bub.capT&&!bub.pop&&!bub.far){const el=(performance.now()-bub.capT)/1000,held=act===bub;let ca=Math.min(1,el/.35);if(!held){const e2=el-4.5;if(e2>0)ca*=Math.max(0,1-e2/.8)}if(!held&&el>5.3)bub.capT=0;
-      if(ca>.01){const txt=bub.img.cap,fs=Math.max(9*dpr,Math.min(13*dpr,Rr*.075)),rad=Rr*.86-fs*.5;ctx.save();const T0=ctx.getTransform();ctx.font=`500 ${fs}px Poppins, system-ui, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
-        const sp2=fs*.06,ws=[...txt].map(ch=>ctx.measureText(ch).width+sp2),tot=ws.reduce((a,b)=>a+b,0),ang=Math.min(Math.PI*.9,tot/rad);let th=Math.PI/2+ang/2;
+      if(ca>.01){const txt=bub.img.cap,fs=Math.max(8*dpr,Math.min(11*dpr,Rr*.062)),rad=Rr*.86-fs*.5;ctx.save();const T0=ctx.getTransform();ctx.font=`500 ${fs}px Poppins, system-ui, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+        const sp2=fs*.06,ws=[...txt].map(ch=>ctx.measureText(ch).width+sp2),tot=ws.reduce((a,b)=>a+b,0),ang=Math.min(Math.PI*.9,tot/rad);let th=Math.PI/2-25*Math.PI/180+ang/2; /* centred 25° counter-clockwise from the bottom */
         ctx.shadowColor='rgba(20,30,50,.55)';ctx.shadowBlur=fs*.9;ctx.shadowOffsetY=fs*.08;ctx.fillStyle=`rgba(255,255,255,${(.97*ca).toFixed(3)})`;ctx.globalAlpha=1;
         [...txt].forEach((ch,k)=>{const da=ws[k]/rad*(ang/(tot/rad));th-=da/2;ctx.setTransform(T0);ctx.translate(X+Math.cos(th)*rad,Y+Math.sin(th)*rad);ctx.rotate(th-Math.PI/2);ctx.fillText(ch,0,0);th-=da/2});
         ctx.restore()}}
