@@ -62,7 +62,7 @@ let found=new Set(),showHints=false;
 const pts=[[255,255,255],[255,150,196],[226,227,232],[130,185,255],[255,255,253],[120,226,186],[233,232,236],[190,160,255],[253,254,255],[160,205,255]].map((c,i)=>({c,w:i%2?.05:3,f:i%2,bx:.15+.7*((i*0.618)%1),by:.15+.7*((i*0.382+.2)%1),ph:i*1.7,sp:.12+.04*(i%3),e:.008+Math.random()*.04,an:Math.random()*3.14,ax:1+Math.random()*1.4,ox:0,oy:0,vx:0,vy:0}));
 const sun={x:.5,y:.5,s:0,c:[255,236,170]};
 // photos shown inside bubbles, one per bubble, cycling through all of them
-const PH=Array.from({length:10},(_,i)=>{const m=new Image();m.onload=()=>{try{m.sph=sphere(m)}catch(e){}};m.src=`photos/p${String(i+1).padStart(2,'0')}.jpg`;return m});
+const PH=Array.from({length:16},(_,i)=>{const m=new Image();m.onload=()=>{try{m.sph=sphere(m)}catch(e){}};m.src=`photos/p${String(i+1).padStart(2,'0')}.jpg`;return m});
 // bake a square copy of each photo with a gentle spherical bulge (centre magnified, edges pulled round)
 function sphere(im){
   const S=1024,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';const sc=Math.max(S/im.naturalWidth,S/im.naturalHeight),iw=im.naturalWidth*sc,ih=im.naturalHeight*sc;
