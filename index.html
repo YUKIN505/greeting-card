@@ -324,6 +324,11 @@ bub.vr+=(bub.tr-bub.r)*dt*55;bub.vr*=Math.exp(-dt*15);bub.r=Math.max(0,bub.r+bub
   /* the same photo showing twice: the older copy bursts */
   {const seen=new Map();for(const b of bubs){if(!b.img||b.pop||b.dead||b.age>=13)continue;const o=seen.get(b.img);if(o){const old=o.born<b.born?o:b,nw=old===o?b:o;if(old!==act){old.pop={t:0};seen.set(b.img,nw)}else seen.set(b.img,old)}else seen.set(b.img,b)}}
   {const live=bubs.filter(b=>b.img&&!b.pop&&!b.dead&&b.age<13);if(live.length>15&&popGap<=0){let o=null;for(const b of live)if(b!==act&&(!o||b.born<o.born))o=b;if(o){o.pop={t:0};popGap=.45}}}
+  /* crystal bubbles keep out of the middle of photo bubbles: if one drifts toward a photo's centre it is eased back out (on screen) so any overlap stays on the photo's edge */
+  {const ph=bubs.filter(b=>b.img&&!b.plain&&!b.flake&&!b.pop&&!b.dead&&!b.far);if(ph.length)for(const c of bubs){if(!c.plain||c.pop||c.dead)continue;const pc=proj(c),cr=c.r*pc.k;
+    for(const b of ph){const pb=proj(b),br=b.r*pb.k;let dx=(pc.sx-pb.sx)*A,dy=pc.sy-pb.sy,d=Math.hypot(dx,dy);const dm=br*.82+cr*.35;if(d>=dm)continue;
+      if(d<1e-4){dx=1;dy=0;d=1}const ux=dx/d,uy=dy/d,f=Math.min(1,dt*7),nd=d+(dm-d)*f,u=unproj(pb.sx+ux*nd/A,pb.sy+uy*nd,pc.cz);c.x=u.x;c.y=u.y;c.z=u.z;
+      const vn=(c.vx||0)*ux*A+(c.vy||0)*uy;if(vn<0){c.vx-=vn*ux/A;c.vy-=vn*uy}pc.sx=pb.sx+ux*nd/A;pc.sy=pb.sy+uy*nd}}}
   for(const b of bits){b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.exp(-dt*2.2);b.vy=b.vy*Math.exp(-dt*2.2)+H*.08*dt;if(b.fl)b.ro+=b.vro*dt;b.l-=dt*b.d}bits=bits.filter(b=>b.l>0);
   bubs=bubs.filter(b=>!b.dead);
   if(ptr.down){glow.s=Math.min(1,glow.s+dt*.35);glow.x+=(ptr.x-glow.x)*Math.min(1,dt*8);glow.y+=(ptr.y-glow.y)*Math.min(1,dt*8)}else glow.s*=Math.exp(-dt*2.5);
