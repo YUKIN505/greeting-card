@@ -551,15 +551,18 @@ function piano(x,y,vol=1,sw=0){try{
     chord=[0,2,4,7].slice(0,n),t=ac.currentTime+.01,v=.32*vol/Math.sqrt(n);
   chord.forEach((c,i)=>pianoNote(deg(idx+c),t+i*.018,v*(i?.8:1),len))}catch(e){}}
 
-/* holding a photo bubble: a soft warm chord (C, G, E, in tune with the piano) swells slowly as the bubble grows, brightening and rising a little, then fades out smoothly on release or pop */
+/* holding a photo bubble: a soft warm chord (C, G, E an octave up so phone speakers carry it, in tune with the piano) swells slowly as the bubble grows, brightening and rising a little, then fades out smoothly on release or pop */
 let SW=null;
+/* iPhone only unlocks sound when a finger lifts (not when it presses), and can suspend it after a call or alarm: every touch end makes sure audio is running, with a silent blip to unlock it */
+function audioWake(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();if(!audioWake.done){const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0);audioWake.done=1}}catch(e){}}
+['touchend','pointerup','click','keydown'].forEach(ev=>document.addEventListener(ev,audioWake,{passive:true}));
 function swellStart(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();swellStop(true);
-  const out=pianoOut(),t=ac.currentTime,g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.Q.value=.5;lp.frequency.value=500;
-  g.gain.setValueAtTime(0,t);g.gain.setTargetAtTime(.09,t+.12,.6);g.connect(out);lp.connect(g);
-  const os=[];for(const[f,v,d]of[[130.81,.5,-4],[196,.4,3],[261.63,.32,-2],[329.63,.22,5],[392,.14,-6]]){const o=ac.createOscillator(),og=ac.createGain();o.type='triangle';o.frequency.value=f;o.detune.value=d;og.gain.value=v;o.connect(og).connect(lp);o.start(t);os.push(o)}
-  const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.45;lg.gain.value=.012;lfo.connect(lg).connect(g.gain);lfo.start(t);os.push(lfo);
+  const out=pianoOut(),t=ac.currentTime,g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.Q.value=.5;lp.frequency.value=1400;
+  g.gain.setValueAtTime(0,t);g.gain.setTargetAtTime(.2,t+.08,.28);g.connect(out);lp.connect(g);
+  const os=[];for(const[f,v,d,ty]of[[261.63,.45,-4,'triangle'],[392,.35,3,'sine'],[523.25,.32,-2,'triangle'],[659.25,.24,5,'sine'],[783.99,.14,-6,'sine']]){const o=ac.createOscillator(),og=ac.createGain();o.type=ty;o.frequency.value=f;o.detune.value=d;og.gain.value=v;o.connect(og).connect(lp);o.start(t);os.push(o)}
+  const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.45;lg.gain.value=.025;lfo.connect(lg).connect(g.gain);lfo.start(t);os.push(lfo);
   SW={g,lp,os}}catch(e){}}
-function swellUpdate(h){if(!SW)return;const t=ac.currentTime,u=Math.min(1,h/2.4);SW.lp.frequency.setTargetAtTime(500+u*2200,t,.15);for(let i=0;i<SW.os.length-1;i++)SW.os[i].detune.setTargetAtTime([-4,3,-2,5,-6][i]+u*200,t,.3)}
+function swellUpdate(h){if(!SW)return;const t=ac.currentTime,u=Math.min(1,h/2.4);SW.lp.frequency.setTargetAtTime(1400+u*2600,t,.15);for(let i=0;i<SW.os.length-1;i++)SW.os[i].detune.setTargetAtTime([-4,3,-2,5,-6][i]+u*200,t,.3)}
 function swellStop(now){if(!SW)return;const{g,os}=SW,t=ac.currentTime;SW=null;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.setTargetAtTime(0,t,now?.03:.25);for(const o of os)o.stop(t+(now?.2:1.6))}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)swellStop()});
 
