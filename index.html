@@ -449,7 +449,7 @@ cv.addEventListener('pointerdown',e=>{
    if(hit){bubs.splice(bubs.indexOf(hit),1);bubs.push(hit);const pj=proj(hit);hit.cz0=pj.cz;hit.r1=Math.min(.5,Math.max(hit.r,hit.r0||0)*1.3);hit.tr=hit.r1;hit.ht=0;hit.dx=hit.dy=0;hit.capT=performance.now();act=hit;ptr.hx=x;ptr.hy=y;ptr.moved=false}}Object.assign(ptr,{x,y,down:true,in:true,cell:cellAt(x,y),sy:y,sv:stretchT});
   const c=ptr.cell;
   if(c===0||c===2)ripples.push({x,y,a:0});
-  if(c===2){tone(x,y);ptr.lastTone={x,y}}
+  /* the old top-right chime (tone) is switched off: it sounded harsh next to the soft piano and flute */
   if(c===3){swirl.x=x;swirl.y=y}
   if(c===5){spawn(x,y,4);try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
   if(c===1){sun.x=x;sun.y=y}
@@ -468,7 +468,7 @@ cv.addEventListener('pointermove',e=>{
   if(c===1){sun.x+=(x-sun.x)*.35;sun.y+=(y-sun.y)*.35;if(e.pointerType==='mouse'||ptr.down)hit(1)}
   if(ptr.down){
     if(c===0&&now-ptr.lastRip>140){ripples.push({x,y,a:0});ptr.lastRip=now}
-    if(c===2&&Math.hypot(x-ptr.lastTone.x,y-ptr.lastTone.y)>.06){tone(x,y);ripples.push({x,y,a:.3});ptr.lastTone={x,y}}
+    
     if(c===3){swirl.x+=(x-swirl.x)*.3;swirl.y+=(y-swirl.y)*.3;hit(3)}
     if(c===5&&Math.random()<.18)spawn(x,y,1);
     if(c===7){stretchT=Math.max(.45,Math.min(2.4,ptr.sv*Math.exp((ptr.sy-y)*2.5)));if(Math.abs(ptr.sy-y)>.04)hit(7)}
