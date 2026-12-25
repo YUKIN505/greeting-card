@@ -12,7 +12,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:#f6f6f8;color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow:hidden}
+body{background:#f1f7f0;color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow:hidden}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 html,body,canvas{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent} /* no iPhone magnifier, text selection or long-press menu */
 header{position:fixed;top:0;left:0;padding:max(18px,env(safe-area-inset-top)) 20px 0 max(20px,env(safe-area-inset-left));pointer-events:none;text-shadow:0 1px 12px rgba(0,0,0,.25)}
@@ -208,7 +208,7 @@ function render(){
     for(const p of P){const dx=x-p.x,dy=y-p.y;let w;if(p.f){const c=Math.cos(p.an),s=Math.sin(p.an),ux=(dx*c+dy*s)/p.ax,uy=-dx*s+dy*c,r=p.e/(ux*ux+uy*uy+p.e),r2=r*r;w=p.w*9877*r2*r2}else{const q=dx*dx+dy*dy+.015;w=(p.w||1)/(q*q)}R+=p.c[0]*w;G+=p.c[1]*w;B+=p.c[2]*w;S+=w}
     R/=S;G/=S;B/=S;const ri=k/4*3;raw[ri]=R;raw[ri+1]=G;raw[ri+2]=B;
     {const u=x00*.55+y00*.4+.08*Math.sin(x00*3.1+y00*2.3+t*.25*calm)+t*.02*calm,lum=Math.min(1,(R+G+B)/700),pm=.12*lum*lum;R+=(255*(.84+.16*Math.cos(6.283*u))-R)*pm;G+=(255*(.84+.16*Math.cos(6.283*(u-.333)))-G)*pm;B+=(255*(.84+.16*Math.cos(6.283*(u-.667)))-B)*pm}
-    {const mu=(R+G+B)/3;R=mu+(R-mu)*.25;G=mu+(G-mu)*.25;B=mu+(B-mu)*.25;if(R>B){const w=(R-B)*.75;R-=w;B+=w*.6} /* 25% saturation; warm tones turned toward blue so nothing reads brown */R*=.955;G*=.98;B=Math.min(255,B*1.01)} /* pale blue cast */
+    {const mu=(R+G+B)/3;R=mu+(R-mu)*.25;G=mu+(G-mu)*.25;B=mu+(B-mu)*.25;if(R>G){const w=(R-G)*.75;R-=w;G+=w*.6}if(B>G){const w=(B-G)*.5;B-=w;G+=w*.5} /* 25% saturation; warm and blue tones turned toward green so nothing reads brown */R*=.94;G=Math.min(255,G*1.005);B*=.935} /* light green cast */
     d[k++]=(M[0]*R+M[1]*G+M[2]*B)*dark;d[k++]=(M[3]*R+M[4]*G+M[5]*B)*dark;d[k++]=(M[6]*R+M[7]*G+M[8]*B)*dark;d[k++]=255;
   }
   lx.putImageData(img,0,0)}
@@ -396,7 +396,7 @@ bub.vr+=(bub.tr-bub.r)*dt*55;bub.vr*=Math.exp(-dt*15);bub.r=Math.max(0,bub.r+bub
   const held=ptr.down?ptr.cell:-1;
   sun.s+=((ptr.in&&ptr.cell===1?1:0)-sun.s)*dt*3;
   swirl.s+=((held===3?1:0)-swirl.s)*dt*(held===3?1.2:.8);
-  /* holding no longer shifts the background hue: it stays pale blue */
+  /* holding no longer shifts the background hue: it stays light green */
   breath+=((held===6?1:0)-breath)*dt*(held===6?1:.5);
   stretch+=(stretchT-stretch)*dt*4;if(!ptr.down||held!==7)stretchT+=(1-stretchT)*dt*.6;
   if(held===4||held===6)hit(held);
