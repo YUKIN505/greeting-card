@@ -329,7 +329,15 @@ const FPS={on:false,n:0,t:0,worst:0,prev:0,el:null};
 function fpsToggle(on){FPS.on=on;if(on&&!FPS.el){FPS.el=document.createElement('div');FPS.el.style.cssText='position:fixed;left:8px;top:8px;z-index:99;padding:4px 8px;border-radius:8px;background:rgba(0,0,0,.55);color:#fff;font:600 12px system-ui,sans-serif;pointer-events:none';document.body.appendChild(FPS.el)}if(FPS.el)FPS.el.style.display=on?'block':'none';FPS.t=performance.now();FPS.n=0}
 if(/[?&#]fps/.test(location.search+location.hash))fpsToggle(true);
 addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!e.metaKey&&!e.ctrlKey)fpsToggle(!FPS.on)});
-function step(now){
+/* "loading" note: shows while the card runs below 25 fps for a moment, hides once it recovers (one slow frame or returning to the tab doesn't trigger it) */
+const SLOW={ema:16.7,prev:0,low:0,ok:0,on:false,el:null};
+function slowCheck(now){const dt=now-(SLOW.prev||now);SLOW.prev=now;if(!dt||dt>250||document.hidden){SLOW.low=SLOW.ok=0;return}
+  SLOW.ema+=(dt-SLOW.ema)*.08;const f=1000/SLOW.ema;
+  if(f<25){SLOW.low+=dt;SLOW.ok=0}else if(f>30){SLOW.ok+=dt;SLOW.low=0}
+  if(!SLOW.on&&SLOW.low>700){SLOW.on=true;if(!SLOW.el){SLOW.el=document.createElement('div');SLOW.el.textContent='loading';SLOW.el.setAttribute('aria-live','polite');SLOW.el.style.cssText="position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:98;font:500 12px/1 Poppins,system-ui,sans-serif;letter-spacing:.08em;color:#fff;text-shadow:0 1px 10px rgba(40,60,90,.45),0 0 2px rgba(40,60,90,.3);pointer-events:none;opacity:0;transition:opacity .6s";document.body.appendChild(SLOW.el)}requestAnimationFrame(()=>SLOW.el.style.opacity=.9)}
+  else if(SLOW.on&&SLOW.ok>1000){SLOW.on=false;SLOW.el.style.opacity=0}}
+document.addEventListener('visibilitychange',()=>{SLOW.prev=0;SLOW.low=SLOW.ok=0});
+function step(now){slowCheck(now);
   const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
   if(FPS.on){FPS.n++;FPS.worst=Math.max(FPS.worst,now-(FPS.prev||now));FPS.prev=now;if(now-FPS.t>500){FPS.el.textContent=`${Math.round(FPS.n*1000/(now-FPS.t))} fps · slowest frame ${Math.round(FPS.worst)} ms · ${bubs.length} bubbles`;FPS.n=0;FPS.t=now;FPS.worst=0}}
   for(const m of trail)m.a+=dt*m.dec;trail=trail.filter(m=>m.a<1);
