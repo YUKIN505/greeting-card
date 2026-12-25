@@ -363,7 +363,7 @@ function step(now){slowCheck(now);
   flies=flies.filter(f=>f.l>0);
   for(const p of pts){p.ox+=p.vx*dt;p.oy+=p.vy*dt;p.vx*=.93;p.vy*=.93;p.ox*=.985;p.oy*=.985}
   for(const g of dyes){const fx=Math.sin(g.y*5+t*.2)*.01+Math.sin(t*.15+g.ph)*.004,fy=Math.cos(g.x*4-t*.18)*.008;g.x+=(fx+g.vx)*dt;g.y+=(fy+g.vy)*dt;g.vx*=.96;g.vy*=.96;g.w+=((g.age<1.2?2.5:.7)-g.w)*dt*1.5;g.age+=dt;g.x=Math.max(-.05,Math.min(1.05,g.x));g.y=Math.max(-.05,Math.min(1.05,g.y))}
-  for(const bub of bubs){if(bub===act&&ptr.down){bub.ht+=dt;swellUpdate(bub.ht);bub.tr=Math.min(.5,Math.max(bub.r1,bub.r1+.12*(bub.ht-.35)));const tg=unproj(ptr.x,ptr.y,bub.cz0),mx=(tg.x-bub.x)*Math.min(1,dt*5),my=(tg.y-bub.y)*Math.min(1,dt*5);bub.x+=mx;bub.y+=my;bub.z+=(tg.z-bub.z)*Math.min(1,dt*5);bub.dx+=(mx/Math.max(dt,1e-3)-bub.dx)*Math.min(1,dt*6);bub.dy+=(my/Math.max(dt,1e-3)-bub.dy)*Math.min(1,dt*6);
+  for(const bub of bubs){if(bub===act&&ptr.down){bub.ht+=dt;if(!SW&&bub.ht>.45&&!ptr.moved)swellStart();swellUpdate(bub.ht-.45); /* harp only after a real hold (about half a second, finger still), never on taps or drags */bub.tr=Math.min(.5,Math.max(bub.r1,bub.r1+.12*(bub.ht-.35)));const tg=unproj(ptr.x,ptr.y,bub.cz0),mx=(tg.x-bub.x)*Math.min(1,dt*5),my=(tg.y-bub.y)*Math.min(1,dt*5);bub.x+=mx;bub.y+=my;bub.z+=(tg.z-bub.z)*Math.min(1,dt*5);bub.dx+=(mx/Math.max(dt,1e-3)-bub.dx)*Math.min(1,dt*6);bub.dy+=(my/Math.max(dt,1e-3)-bub.dy)*Math.min(1,dt*6);
 bub.vr+=(bub.tr-bub.r)*dt*55;bub.vr*=Math.exp(-dt*15);bub.r=Math.max(0,bub.r+bub.vr*dt)}
   else if(bub.r0!==undefined){bub.dx*=Math.exp(-dt*4);bub.dy*=Math.exp(-dt*4);bub.x+=(bub.vx+Math.sin(t*.6+bub.ph)*.012)*dt;bub.y+=(bub.vy-.028*Math.min(1,(bub.age||0)/2+.3)+Math.cos(t*.5+bub.ph)*.006)*dt;bub.vx*=Math.exp(-dt*.35);bub.vy*=Math.exp(-dt*.35);
     /* edges: turn back only while still heading outward (flipping every frame while outside made bubbles get stuck and shake) */if(bub.x<.05&&bub.vx<0||bub.x>.95&&bub.vx>0)bub.vx=-bub.vx*.8+(bub.x<.5?.004:-.004);if(bub.y<.05&&bub.vy<0||bub.y>.95&&bub.vy>0)bub.vy=-bub.vy*.8+(bub.y<.5?.004:-.004);
@@ -442,10 +442,11 @@ function mkFlake(){
   return c}
 cv.addEventListener('pointerdown',e=>{
   cv.setPointerCapture?.(e.pointerId);
-  const[x,y]=pos(e);if(e.isPrimary!==false)piano(x,y);ptr.pk=Math.floor(x*15);ptr.pt=performance.now();if(glow.s<.05){glow.x=x;glow.y=y}
+  const[x,y]=pos(e);ptr.pk=Math.floor(x*15);ptr.pt=performance.now();if(glow.s<.05){glow.x=x;glow.y=y}
   {let hit=null,best=1e9;for(let n=bubs.length-1;n>=0;n--){const b=bubs[n];if(b.far||b.pop||b.flake||b.plain)continue; /* only photo bubbles can be picked up and scaled */const pj=proj(b),d=Math.hypot((x-pj.sx)*A,y-pj.sy),rr=b.r*pj.k;if(d<rr){hit=b;break}}
+   if(e.isPrimary!==false)piano(x,y);
    if(!hit){mkBub(x,y,(Math.random()-.5)*.03,-.01,0);lastBub=performance.now();trav=0} /* tap or click off a photo blows a new photo bubble */
-   if(hit){bubs.splice(bubs.indexOf(hit),1);bubs.push(hit);const pj=proj(hit);hit.cz0=pj.cz;hit.r1=Math.min(.5,Math.max(hit.r,hit.r0||0)*1.3);hit.tr=hit.r1;hit.ht=0;hit.dx=hit.dy=0;hit.capT=performance.now();act=hit;swellStart()}}Object.assign(ptr,{x,y,down:true,in:true,cell:cellAt(x,y),sy:y,sv:stretchT});
+   if(hit){bubs.splice(bubs.indexOf(hit),1);bubs.push(hit);const pj=proj(hit);hit.cz0=pj.cz;hit.r1=Math.min(.5,Math.max(hit.r,hit.r0||0)*1.3);hit.tr=hit.r1;hit.ht=0;hit.dx=hit.dy=0;hit.capT=performance.now();act=hit;ptr.hx=x;ptr.hy=y;ptr.moved=false}}Object.assign(ptr,{x,y,down:true,in:true,cell:cellAt(x,y),sy:y,sv:stretchT});
   const c=ptr.cell;
   if(c===0||c===2)ripples.push({x,y,a:0});
   if(c===2){tone(x,y);ptr.lastTone={x,y}}
@@ -457,6 +458,7 @@ cv.addEventListener('pointerdown',e=>{
 cv.addEventListener('pointermove',e=>{
   if(pinch)return; // two fingers down: zooming, not drawing
   const[x,y]=pos(e),dx=x-ptr.x,dy=y-ptr.y,now=performance.now();
+  if(ptr.down&&ptr.hx!=null&&Math.hypot((x-ptr.hx)*A,y-ptr.hy)>.03)ptr.moved=true;
   /* swiping plays the piano too: a note each time the finger crosses into a new key, at most about 9 notes a second, single notes while moving fast */
   if(ptr.down&&e.isPrimary!==false){const k=Math.floor(x*15);if(k!==ptr.pk&&now-(ptr.pt||0)>110){const fast=Math.hypot(dx*A,dy)>.02;piano(x,y,.5,fast?1:2);ptr.pk=k;ptr.pt=now}}
   spin+=Math.abs(dx)*A*5; // cursor movement speeds flakes up, never reverses them
@@ -563,18 +565,19 @@ let SW=null;
 /* iPhone only unlocks sound when a finger lifts (not when it presses), and can suspend it after a call or alarm: every touch end makes sure audio is running, with a silent blip to unlock it */
 function audioWake(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();if(!audioWake.done){const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0);audioWake.done=1}}catch(e){}}
 ['touchend','pointerup','click','keydown'].forEach(ev=>document.addEventListener(ev,audioWake,{passive:true}));
-/* holding a photo: gentle birdsong. Smooth, round single chirps (pure tone, one soft glide each, no trill), in ones and twos with unhurried gaps, a little livelier as the bubble grows */
+/* harp pluck: warm, low plucked string (fundamental plus soft harmonics that fade faster), long gentle ring */
+function harpNote(f,t,v){const out=pianoOut(),dec=Math.max(1.6,4.2-Math.log2(f/130.8)*.8),bus=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.Q.value=.3;
+  lp.frequency.setValueAtTime(Math.min(9000,f*8),t);lp.frequency.exponentialRampToValueAtTime(Math.max(f*2.2,500),t+dec*.5);
+  bus.gain.setValueAtTime(0,t);bus.gain.linearRampToValueAtTime(v,t+.006);bus.gain.setTargetAtTime(0,t+.01,dec/4);bus.connect(lp).connect(out);
+  for(const[k,a]of[[1,1],[2,.55],[3,.3],[4,.14],[5,.07]]){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*k*(1+.0002*k*k);g.gain.setValueAtTime(a,t);if(k>1)g.gain.setTargetAtTime(0,t,dec/(2+k*1.5));o.connect(g).connect(bus);o.start(t);o.stop(t+dec*1.3)}}
+/* holding a photo: deep harp. One low note right away, then a slow climb up a C major arpeggio (in tune with the piano), a little quicker as the bubble grows; on release the last notes simply ring out */
+const HARP=[65.41,98,130.81,164.81,196,261.63,329.63,392,523.25];
 function swellStart(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();swellStop(true);
-  const out=pianoOut(),t=ac.currentTime,g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=4000;g.gain.setValueAtTime(0,t);g.gain.setTargetAtTime(1,t,.15);g.connect(lp).connect(out);
-  const sw={g,os:[],live:true,u:0,next:t+.08};
-  const chirp=(tt,f0,f1,d,a)=>{const o=ac.createOscillator(),e=ac.createGain();o.type='sine';o.frequency.setValueAtTime(f0,tt);o.frequency.exponentialRampToValueAtTime(f1,tt+d);
-    e.gain.setValueAtTime(0,tt);e.gain.linearRampToValueAtTime(a,tt+d*.35);e.gain.linearRampToValueAtTime(0,tt+d);o.connect(e).connect(g);o.start(tt);o.stop(tt+d+.02)};
-  const tick=()=>{if(!sw.live)return;const now=ac.currentTime;while(sw.next<now+.25){const base=[2100,2500,1800][Math.random()*3|0]*(1+Math.random()*.08),n=Math.random()<.6?1:2;let tt=sw.next;
-      for(let k=0;k<n;k++){const d=.13+Math.random()*.1,up=Math.random()<.55;chirp(tt,up?base*.88:base*1.12,up?base*1.12:base*.88,d,.22+Math.random()*.08);tt+=d+.08+Math.random()*.08}
-      sw.next=tt+(.45+Math.random()*.9)*(1-sw.u*.4)}setTimeout(tick,60)};tick();
+  const sw={live:true,u:0,i:1,next:ac.currentTime+.01};
+  const tick=()=>{if(!sw.live)return;const now=ac.currentTime;while(sw.next<now+.15){harpNote(HARP[Math.min(HARP.length-1,sw.i)],sw.next,.3);sw.i++;sw.next+=Math.max(.38,.7-sw.u*.3)}setTimeout(tick,40)};tick();
   SW=sw}catch(e){}}
-function swellUpdate(h){if(SW)SW.u=Math.min(1,h/2.4)}
-function swellStop(now){if(!SW)return;const{g,os}=SW,t=ac.currentTime;SW.live=false;SW=null;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.setTargetAtTime(0,t,now?.03:.3)}
+function swellUpdate(h){if(SW)SW.u=Math.max(0,Math.min(1,h/2))}
+function swellStop(now){if(!SW)return;SW.live=false;SW=null} /* notes already played ring out on their own */
 document.addEventListener('visibilitychange',()=>{if(document.hidden)swellStop()});
 
 // discovery
