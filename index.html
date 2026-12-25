@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Sensory board</title>
 <meta name="claude:search" content="An interactive full-screen gradient canvas, white-based with drifting pastel accents and a soft prismatic shimmer. Nine hidden zones each respond differently to touch: ripples, sunlight, chimes, swirls, colour drift, breathing, stretching and scattering. Each click drops a new colour, its hue set by the distance from the last click and its saturation by moving left or right, and the colours flow together like liquid. There is no text on screen, only colour. Also known as a sensory board, calming toy or ambient gradient playground.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,7 +14,7 @@
 html,body{height:100%;margin:0}
 body{background:#f6f6f8;color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow:hidden}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
-html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent} /* no iPhone magnifier, text selection or long-press menu */
+html,body,canvas{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent} /* no iPhone magnifier, text selection or long-press menu */
 header{position:fixed;top:0;left:0;padding:max(18px,env(safe-area-inset-top)) 20px 0 max(20px,env(safe-area-inset-left));pointer-events:none;text-shadow:0 1px 12px rgba(0,0,0,.25)}
 h1{font-weight:600;font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0}
 header p{margin:6px 0 0;max-width:34ch;font-size:16px}
@@ -156,8 +156,8 @@ function drawClouds(lay){const now=performance.now();if(!lay){cloudDt=Math.min(.
 
 // 3D camera: moving the cursor left/right turns the world around the Y axis.
 // Bubbles live at (x, y, z) in world space and are drawn as billboards that always face the viewer.
-const CF=2.2;let yaw=0,yawV=0,roll=0,rollV=0,ZM=1,zT=1,pinch=null; // ZM: pinch zoom of the bubble world (0.35x to 2.5x), eased toward zT
-const zoomBy=f=>{zT=Math.max(.35,Math.min(2.5,zT*f))};
+const CF=2.2;let yaw=0,yawV=0,roll=0,rollV=0,ZM=1,zT=1,pinch=null; // ZM: pinch zoom of the bubble world (now 0.7x to 1.5x; was 0.35x to 2.5x), eased toward zT
+const ZMIN=.7,ZMAX=1.5,zoomBy=f=>{let z=zT*f;if(f>1&&z>ZMAX*.85||f<1&&z<ZMIN*1.15){const e=f>1?(ZMAX-zT)/(ZMAX*.15):(zT-ZMIN)/(ZMIN*.15);z=zT*Math.pow(f,Math.max(0,Math.min(1,e)))}zT=Math.max(ZMIN,Math.min(ZMAX,z))}; /* pinch zoom capped at 0.7x to 1.5x, slowing softly as it nears either limit */
 function proj(b){const c=Math.cos(yaw),s=Math.sin(yaw),wx=(b.x-.5)*A,wz=b.z||0,rx=wx*c-wz*s,rz=wx*s+wz*c,k=CF/(CF+rz)*ZM,px=rx*k,py=(b.y-.5)*k,cr=Math.cos(roll),sr=Math.sin(roll);return{sx:.5+(px*cr-py*sr)/A,sy:.5+px*sr+py*cr,k,cz:rz}}
 function unproj(sx,sy,cz){const k=CF/(CF+cz)*ZM,cr=Math.cos(roll),sr=Math.sin(roll),qx=(sx-.5)*A,qy=sy-.5,rx=(qx*cr+qy*sr)/k,ry=(-qx*sr+qy*cr)/k,c=Math.cos(yaw),s=Math.sin(yaw);return{x:(rx*c+cz*s)/A+.5,y:ry+.5,z:-rx*s+cz*c}}
 
