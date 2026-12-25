@@ -264,7 +264,7 @@ function render(){
       for(let i=0;i<=10;i++){const u=i/10,a=.5+.5*Math.cos(Math.PI*u);fg.addColorStop(u,`rgba(0,0,0,${a.toFixed(3)})`)} /* smooth cosine falloff, no hard ring */
       px.fillStyle=fg;px.fillRect(0,0,PW,PW);
 }
-      {const o=Math.ceil(Rr*1.3),PW=o*2,q=Rr/bub.pcR,oq=bub.pcO*q,N=8,fb=Math.max(1,Rr*.025),ms=1,fw=fb/mR;
+      {const o=Math.ceil(Rr*1.3),PW=o*2,q=Rr/bub.pcR,oq=bub.pcO*q,N=8,fb=Math.max(1.5,Rr*.045),ms=1,fw=fb/mR;
        const mk=tmp('mk',PW,PW,bub);mk.g.globalCompositeOperation='lighter';mk.g.fillStyle=`rgba(0,0,0,${1/N})`;
        for(let i=0;i<N;i++){const f=ms-fw*i/(N-1);mk.g.setTransform(f,0,0,f,o-X*f,o-Y*f);mk.g.fill(sp)} /* shrinking copies of the live outline add up to a smooth feather */
        mk.g.setTransform(1,0,0,1,0,0);mk.g.globalCompositeOperation='source-in';mk.g.drawImage(bub.pc,o-oq,o-oq,oq*2,oq*2);
@@ -275,10 +275,13 @@ function render(){
       const sh=ctx.createRadialGradient(X-Rr*.25,Y-Rr*.3,Rr*.5,X-Rr*.1,Y-Rr*.1,Rr*1.25);sh.addColorStop(0,'rgba(40,50,80,0)');sh.addColorStop(.7,'rgba(40,50,80,.06)');sh.addColorStop(1,'rgba(40,50,80,.2)');ctx.fillStyle=sh;ctx.fillRect(X-mR*1.05,Y-mR*1.05,mR*2.1,mR*2.1);
       const bl2=ctx.createRadialGradient(X+Rr*.3,Y+Rr*.35,Rr*.5,X+Rr*.12,Y+Rr*.15,Rr*1.1);bl2.addColorStop(0,'rgba(255,255,255,0)');bl2.addColorStop(.8,'rgba(255,255,255,0)');bl2.addColorStop(1,'rgba(255,255,255,.35)');ctx.fillStyle=bl2;ctx.fillRect(X-mR*1.05,Y-mR*1.05,mR*2.1,mR*2.1);
       /* white glass edging that bends with the live outline: built at 1/3 resolution from the outline itself (white fill, then shrinking copies of the outline erase it step by step toward the centre); upscaling smooths the steps away. ~11 small path fills per photo per frame */
-      {const q=.34,o2=Math.ceil(mR*1.08),EW=Math.max(8,Math.ceil(o2*2*q)),eg=tmp('eg',EW,EW,bub),G=eg.g,N=10,w=.36*Rr/mR,A0=u=>.95*Math.pow(Math.max(0,1-u),1.6);
+      {const o2=mR*1.08,EW=200,q=EW/(o2*2),eg=tmp('eg',EW,EW,bub),G=eg.g,N=16,w=.36*Rr/mR,A0=u=>.95*Math.pow(Math.max(0,1-u),1.6),st=.36*Rr/N*q;
+       /* fixed-size small canvas (no per-frame resizing or pixel snapping, which made the edge buzz); 16 steps, then a light blur at that small size melts the steps into one smooth fade */
        G.setTransform(1,0,0,1,0,0);G.globalCompositeOperation='source-over';G.clearRect(0,0,EW,EW);G.fillStyle='#fff';G.globalAlpha=A0(0);G.setTransform(q,0,0,q,(o2-X)*q,(o2-Y)*q);G.fill(sp);
        G.globalCompositeOperation='destination-out';for(let k=1;k<=N;k++){const f=1-w*k/N,a=k===N?1:1-A0(k/N)/A0((k-1)/N);G.globalAlpha=a;G.setTransform(q*f,0,0,q*f,(o2-X*f)*q,(o2-Y*f)*q);G.fill(sp)}
-       G.globalAlpha=1;G.setTransform(1,0,0,1,0,0);G.globalCompositeOperation='source-over';ctx.imageSmoothingQuality='high';ctx.drawImage(eg,X-o2,Y-o2,o2*2,o2*2)}
+       G.globalAlpha=1;G.setTransform(1,0,0,1,0,0);G.globalCompositeOperation='source-over';let src=eg;
+       if(FILT){const e2=tmp('eg2',EW,EW,bub);e2.g.setTransform(1,0,0,1,0,0);e2.g.clearRect(0,0,EW,EW);e2.g.filter=`blur(${Math.max(.6,st*1.1).toFixed(2)}px)`;e2.g.drawImage(eg,0,0);e2.g.filter='none';src=e2}
+       ctx.imageSmoothingQuality='high';ctx.drawImage(src,X-o2,Y-o2,o2*2,o2*2)}
       ctx.restore()}
     /* caption: tapping a photo shows its caption in small Poppins, curved along the bottom inside the bubble's edge, with a very soft drop shadow; it fades in, stays while held and ~4 s after, then fades out */
     if(bub.img&&bub.img.cap&&bub.capT&&!bub.pop&&!bub.far){const el=(performance.now()-bub.capT)/1000,held=act===bub;let ca=Math.min(1,el/.35);if(!held){const e2=el-4.5;if(e2>0)ca*=Math.max(0,1-e2/.8)}if(!held&&el>5.3)bub.capT=0;
