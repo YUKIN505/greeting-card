@@ -114,7 +114,7 @@ function size(){
 const ro=new ResizeObserver(size);ro.observe(cv);size();
 
 // soft clouds drifting slowly behind the bubbles: a few pre-blurred sprites, so each frame is only a handful of drawImage calls
-const CLOUDS=(()=>{
+const CLOUDS=(()=>{return []; /* clouds removed at Yuki's request; the code below is kept in case they come back */
   /* each cloud is built from a random mix of puffs: billowy cumulus (tall domes on a flat base), long low banks, or small wisps; then lightly softened */
   const mk=(seed,kind)=>{let r=seed;const rnd=()=>(r=(r*16807)%2147483647)/2147483647;
     const CW2=640,CH2=320,c=document.createElement('canvas');c.width=CW2;c.height=CH2;const g=c.getContext('2d');
