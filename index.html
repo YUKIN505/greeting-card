@@ -209,8 +209,8 @@ function render(){
     R/=S;G/=S;B/=S;const ri=k/4*3;raw[ri]=R;raw[ri+1]=G;raw[ri+2]=B;
     {const u=x00*.55+y00*.4+.08*Math.sin(x00*3.1+y00*2.3+t*.25*calm)+t*.02*calm,lum=Math.min(1,(R+G+B)/700),pm=.12*lum*lum;R+=(255*(.84+.16*Math.cos(6.283*u))-R)*pm;G+=(255*(.84+.16*Math.cos(6.283*(u-.333)))-G)*pm;B+=(255*(.84+.16*Math.cos(6.283*(u-.667)))-B)*pm}
     {const mu=(R+G+B)/3;R=mu+(R-mu)*.25;G=mu+(G-mu)*.25;B=mu+(B-mu)*.25;if(R>G){const w=(R-G)*.75;R-=w;G+=w*.6}if(B>G){const w=(B-G)*.5;B-=w;G+=w*.5} /* 25% saturation; warm and blue tones turned toward green so nothing reads brown */R*=.94;G=Math.min(255,G*1.005);B*=.935} /* light green cast */
-    {const fx=x00*1.3,fy=y00*1.3,ft=t*calm,fq=Math.sin(fx*2.1+ft*.05+Math.sin(fy*1.7-ft*.04)*1.2)+Math.sin(fy*2.7-ft*.035+fx*.9)+.7*Math.sin((fx-fy)*3.3+ft*.06),
-      fo=Math.max(0,Math.min(1,.45+fq*.32)),fa=.06+.62*fo*fo*(3-2*fo); /* soft white fog: wide, slowly drifting veils mixed over the green, never fully covering it */
+    {const fx=x00*2.6,fy=y00*2.6,ft=t*calm,fq=Math.sin(fx*2.1+ft*.05+Math.sin(fy*1.7-ft*.04)*1.2)+Math.sin(fy*2.7-ft*.035+fx*.9)+.7*Math.sin((fx-fy)*3.3+ft*.06)+.45*Math.sin(fx*7.1-fy*2.3+ft*.08+Math.sin(fy*5.3+ft*.05))+.3*Math.sin(fy*9.7+fx*3.1-ft*.07), /* finer wisps on top of the wide veils */
+      fo=Math.max(0,Math.min(1,.42+fq*.55)),fa=.04+.66*fo*fo*(3-2*fo); /* steeper edges: clearer, less blurry fog */ /* soft white fog: wide, slowly drifting veils mixed over the green, never fully covering it */
      R+=(255-R)*fa;G+=(255-G)*fa;B+=(255-B)*fa}
     d[k++]=(M[0]*R+M[1]*G+M[2]*B)*dark;d[k++]=(M[3]*R+M[4]*G+M[5]*B)*dark;d[k++]=(M[6]*R+M[7]*G+M[8]*B)*dark;d[k++]=255;
   }
