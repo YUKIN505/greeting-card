@@ -383,12 +383,12 @@ bub.vr+=(bub.tr-bub.r)*dt*55;bub.vr*=Math.exp(-dt*15);bub.r=Math.max(0,bub.r+bub
      const b=L[i],sm=Math.max(0,Math.min(1,(.2-P2[i][2])/.06)),tg=b===act?0:Math.min(1,n/2)*sm /* only bubbles that are already smallish on screen blur */;b.bl=(b.bl||0)+(tg-(b.bl||0))*Math.min(1,dt*2.5)}}
   /* the same photo showing twice: the older copy bursts */
   {const seen=new Map();for(const b of bubs){if(!b.img||b.pop||b.dead||b.age>=13)continue;const o=seen.get(b.img);if(o){const old=o.born<b.born?o:b,nw=old===o?b:o;if(old!==act){old.pop={t:0};seen.set(b.img,nw)}else seen.set(b.img,old)}else seen.set(b.img,b)}}
-  /* photo sizes step down: only the newest tapped photo is big (30-40% of the screen height). Each new tap moves the older ones down a step: the one before to about 25%, then 15%, then 5% until it fades away.
+  /* photo sizes step down: only the newest tapped photo is big (30-40% of the screen height). Each new tap moves the older ones down a step: the one before to about 25%, then 15%, then 10%, then 5% until it fades away.
      Swipe photos start at about 15% and step down among themselves (to 5%), so they never push tapped photos down. Sizes are what is seen on screen (depth and zoom included); the change is smooth and silent, and a photo being held keeps its size until let go */
   {const lv=bubs.filter(b=>b.img&&!b.pop&&!b.dead);const tap=lv.filter(b=>!b.trl).sort((a,b)=>b.born-a.born),sw=lv.filter(b=>b.trl).sort((a,b)=>b.born-a.born);
-   const STEP=[null,.25,.15,.05],SWS=[null,.05];
+   const STEP=[null,.25,.15,.10,.05],SWS=[null,.05];
    const fit=(b,f)=>{if(b===act&&ptr.down)return;const k=proj(b).k||1,r=f*b.sj/1.82/k;if(r<b.r0){b.r0=r;b.tr=Math.min(b.tr,r);b.r1=Math.min(b.r1,r)}};
-   tap.forEach((b,i)=>{if(i>0)fit(b,STEP[Math.min(i,3)])});sw.forEach((b,i)=>{if(i>0)fit(b,SWS[1])})}
+   tap.forEach((b,i)=>{if(i>0)fit(b,STEP[Math.min(i,4)])});sw.forEach((b,i)=>{if(i>0)fit(b,SWS[1])})}
   /* always a few snowflakes and small crystal bubbles on screen, even before the first touch: when there are too few, a new one quietly appears somewhere, at most one every 0.7 s */
   {const ph=matchMedia('(pointer:coarse)').matches;AMB.t-=dt;if(AMB.t<=0){const nF=bubs.filter(b=>b.flake&&!b.pop&&!b.dead&&b.age<12).length,nC=bubs.filter(b=>b.plain&&!b.pop&&!b.dead&&b.age<12).length,
      rx=()=>.08+Math.random()*.84,ry=()=>.12+Math.random()*.76,rv=()=>(Math.random()-.5)*.03;
