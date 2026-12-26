@@ -423,7 +423,7 @@ const ptr={x:.5,y:.5,down:false,in:false,cell:-1,lastRip:0,lastTone:{x:0,y:0},sy
 function cellAt(x,y){return Math.min(2,Math.floor(y*3))*3+Math.min(2,Math.floor(x*3))}
 function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]}
 // bubbles rise up along the cursor's path (no click needed)
-function mkBub(x,y,vx,vy,force){
+function mkBub(x,y,vx,vy,force,trail){
   // rotation of three kinds: photo bubble, small clear glass bubble (2x refraction), unique snowflake
   const kind=force??nBub++%3;
   // snowflakes come out as a small burst, each drifting off in its own direction
@@ -433,7 +433,8 @@ function mkBub(x,y,vx,vy,force){
     let w=[.4,.4,.2];if(nL>=(ph?1:2))w=[.55,.45,0];if(last.length===2&&last[0]===1&&last[1]===1)w=[w[0]+w[1],0,w[2]];if(last.length===2&&last[0]===0&&last[1]===0)w=[0,w[0]+w[1]*.5,w[2]+w[1]*.5];
     const rr=Math.random()*(w[0]+w[1]+w[2]);ptier=rr<w[0]?0:rr<w[0]+w[1]?1:2;pr=[.075,.115,.17][ptier]*(.88+Math.random()*.24)*Math.min(1,.6+.5*A)}
   const plain=kind===1,flake=kind===2?mkFlake():null,cz=kind===0?(ptier===2?Math.random()*.6:ptier===1?Math.random()*1-.4:Math.random()*1.3-.5):Math.random()*1.3-.65,w0=unproj(x,y,cz),big=kind===1&&Math.random()<.22,r1=kind===0?pr:(kind===1?(big?.08:.02):.032)*(.7+Math.random()*.6); /* large photos sit further back so depth can't blow them up */ /* about 1 in 5 crystal bubbles is a big one, half a photo bubble */
-  let R1=r1,CZ=cz,W0=w0,SF=null;if(kind===0){CZ=0;W0=unproj(x,y,0);const k=proj({x:W0.x,y:W0.y,z:W0.z}).k||1;const lv=bubs.filter(o=>o.img&&!o.pop&&!o.dead&&o.sf!=null),cnt=[0,0,0,0,0];lv.forEach(o=>cnt[o.sf]++);const recent=lv.slice(-2).map(o=>o.sf);
+  let R1=r1,CZ=cz,W0=w0,SF=null;if(kind===0&&trail){CZ=0;W0=unproj(x,y,0);const k=proj({x:W0.x,y:W0.y,z:W0.z}).k||1;R1=(.076+Math.random()*.014)/k;ptier=0} /* photos left behind by a moving cursor or a swipe come up smaller, about 15% of the screen height */
+  else if(kind===0){CZ=0;W0=unproj(x,y,0);const k=proj({x:W0.x,y:W0.y,z:W0.z}).k||1;const lv=bubs.filter(o=>o.img&&!o.pop&&!o.dead&&o.sf!=null),cnt=[0,0,0,0,0];lv.forEach(o=>cnt[o.sf]++);const recent=lv.slice(-2).map(o=>o.sf);
     let opts=[0,1,2,3,4].filter(i=>!recent.includes(i));const mn=Math.min(...opts.map(i=>cnt[i]));opts=opts.filter(i=>cnt[i]===mn);SF=opts[Math.floor(Math.random()*opts.length)];
     R1=(.112+Math.max(0,Math.min(4,SF+Math.random()*.6-.3))/4*.056)/k;ptier=1} /* every photo appears at 20% to 30% of the screen height, at the middle depth. The range is split into 5 sizes; each new photo takes a size that is least used on screen and differs from the last two, so the mix always stays varied */
   bubs.push({sf:SF,tier:ptier,born:++bornN,x:W0.x,y:W0.y,z:W0.z,cz0:CZ,r:0,vr:0,r1:R1,tr:R1,r0:R1,age:0,ht:0,plain,flake,fr0:Math.random()*6.3,fb0:Math.random()*6.3,fax:Math.random()*3.14,front:Math.random()<.2,fsd:(Math.sign(vx)||(Math.random()<.5?-1:1))*(.6+Math.random()*.8),fa:0,img:kind===0?nextPhoto():null,vx,vy,dx:0,dy:0,ph:Math.random()*6,e:plain?.06+Math.random()*.1:.02+Math.random()*.09,e2:plain?.02+Math.random()*.045:Math.random()*.035,rot:Math.random()*6.3,p1:Math.random()*6.3,p2:Math.random()*6.3,p3:Math.random()*6.3});
@@ -475,7 +476,7 @@ cv.addEventListener('pointermove',e=>{
   /* swiping plays the piano too: a note each time the finger crosses into a new key, at most about 9 notes a second, single notes while moving fast */
   if(ptr.down&&e.isPrimary!==false&&!act){const k=Math.floor(x*15);if(k!==ptr.pk&&now-(ptr.pt||0)>110){const fast=Math.hypot(dx*A,dy)>.02;piano(x,y,.5,fast?1:2);ptr.pk=k;ptr.pt=now}}
   spin+=Math.abs(dx)*A*5; // cursor movement speeds flakes up, never reverses them
-  if(ptr.in&&!(ptr.down&&act)){trav+=Math.hypot(dx*A,dy);if(trav>.08&&now-lastBub>160){trav=0;lastBub=now;mkBub(x,y,Math.max(-.05,Math.min(.05,dx*1.5)),-.01)}}
+  if(ptr.in&&!(ptr.down&&act)){trav+=Math.hypot(dx*A,dy);if(trav>.08&&now-lastBub>160){trav=0;lastBub=now;mkBub(x,y,Math.max(-.05,Math.min(.05,dx*1.5)),-.01,undefined,true)}}
   ptr.in=true;if(!ptr.down)ptr.cell=cellAt(x,y);
   const c=ptr.cell;
   if(c===1){sun.x+=(x-sun.x)*.35;sun.y+=(y-sun.y)*.35;if(e.pointerType==='mouse'||ptr.down)hit(1)}
