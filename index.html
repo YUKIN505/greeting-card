@@ -382,9 +382,15 @@ bub.vr+=(bub.tr-bub.r)*dt*55;bub.vr*=Math.exp(-dt*15);bub.r=Math.max(0,bub.r+bub
      const b=L[i],sm=Math.max(0,Math.min(1,(.2-P2[i][2])/.06)),tg=b===act?0:Math.min(1,n/2)*sm /* only bubbles that are already smallish on screen blur */;b.bl=(b.bl||0)+(tg-(b.bl||0))*Math.min(1,dt*2.5)}}
   /* the same photo showing twice: the older copy bursts */
   {const seen=new Map();for(const b of bubs){if(!b.img||b.pop||b.dead||b.age>=13)continue;const o=seen.get(b.img);if(o){const old=o.born<b.born?o:b,nw=old===o?b:o;if(old!==act){old.pop={t:0};seen.set(b.img,nw)}else seen.set(b.img,old)}else seen.set(b.img,b)}}
+  /* always a few snowflakes and small crystal bubbles on screen, even before the first touch: when there are too few, a new one quietly appears somewhere, at most one every 0.7 s */
+  {const ph=matchMedia('(pointer:coarse)').matches;AMB.t-=dt;if(AMB.t<=0){const nF=bubs.filter(b=>b.flake&&!b.pop&&!b.dead&&b.age<12).length,nC=bubs.filter(b=>b.plain&&!b.pop&&!b.dead&&b.age<12).length,
+     rx=()=>.08+Math.random()*.84,ry=()=>.12+Math.random()*.76,rv=()=>(Math.random()-.5)*.03;
+    const dF=1-nF/(ph?4:6),dC=1-nC/(ph?3:4); /* whichever is shorter comes next, so both fill in together */
+    if(dF>0&&dF>=dC){mkBub(rx(),ry(),rv(),-.008-Math.random()*.01,2);AMB.t=.5}
+    else if(dC>0){mkBub(rx(),ry(),rv(),-.008-Math.random()*.01,1);const c=bubs[bubs.length-1];if(c&&c.plain&&c.r1>.05){const r=.02*(.7+Math.random()*.6);c.r1=c.tr=c.r0=r}AMB.t=.5}}}
   /* bubble limit (fewer on phones): past it, the oldest photo bubble quietly ages faster, shrinking and fading as if drifting away, no burst. The one being held is never chosen */
   {const ph=matchMedia('(pointer:coarse)').matches;
-   for(const[lim,pick]of[[ph?7:10,b=>!b.flake],[ph?8:20,b=>b.flake]]){ /* counts every visible bubble, fading ones included; snowflakes have their own limit */
+   for(const[lim,pick]of[[ph?5:8,b=>!!b.img],[ph?4:7,b=>b.plain],[ph?8:20,b=>b.flake]]){ /* photos, crystal bubbles and snowflakes each have their own limit, so the always-present crystals and snowflakes never push photos away */
     const live=bubs.filter(b=>pick(b)&&!b.pop&&!b.dead&&!b.retire);if(live.length>lim){let o=null;for(const b of live)if(b!==act&&(!o||b.born<o.born))o=b;if(o)o.retire=1}}}
   /* crystal bubbles keep out of the middle of photo bubbles: if one drifts toward a photo's centre it is eased back out (on screen) so any overlap stays on the photo's edge */
   {const ph=bubs.filter(b=>b.img&&!b.plain&&!b.flake&&!b.pop&&!b.dead&&!b.far);if(ph.length)for(const c of bubs){if(!c.plain||c.pop||c.dead)continue;const pc=proj(c),cr=c.r*pc.k;
@@ -433,7 +439,7 @@ function mkBub(x,y,vx,vy,force){
   bubs.push({sf:SF,tier:ptier,born:++bornN,x:W0.x,y:W0.y,z:W0.z,cz0:CZ,r:0,vr:0,r1:R1,tr:R1,r0:R1,age:0,ht:0,plain,flake,fr0:Math.random()*6.3,fb0:Math.random()*6.3,fax:Math.random()*3.14,front:Math.random()<.2,fsd:(Math.sign(vx)||(Math.random()<.5?-1:1))*(.6+Math.random()*.8),fa:0,img:kind===0?nextPhoto():null,vx,vy,dx:0,dy:0,ph:Math.random()*6,e:plain?.06+Math.random()*.1:.02+Math.random()*.09,e2:plain?.02+Math.random()*.045:Math.random()*.035,rot:Math.random()*6.3,p1:Math.random()*6.3,p2:Math.random()*6.3,p3:Math.random()*6.3});
   const live=bubs.filter(o=>o.age<13&&!o.pop&&(kind===0?!!o.img:kind===1?o.plain:!!o.flake));if(live.length>(kind===0?30:kind===1?12:24))live[0].age=13; // per-kind safety cap; photos normally pop one by one past 15 instead
 }
-let trav=0,lastBub=0,nBub=0,spin=0,firstPhotoDone=false;
+let trav=0,lastBub=0,nBub=0,spin=0,firstPhotoDone=false;const AMB={t:.8};
 // a snowflake drawn from random branches with 6-fold mirror symmetry, so no two are alike
 function mkFlake(){
   const S=256,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.translate(S/2,S/2);g.lineCap='round';g.lineJoin='round';
