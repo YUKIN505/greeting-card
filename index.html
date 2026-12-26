@@ -370,6 +370,7 @@ function step(now){slowCheck(now);
 bub.vr+=(bub.tr-bub.r)*dt*55;bub.vr*=Math.exp(-dt*15);bub.r=Math.max(0,bub.r+bub.vr*dt)}
   else if(bub.r0!==undefined){bub.dx*=Math.exp(-dt*4);bub.dy*=Math.exp(-dt*4);bub.x+=(bub.vx+Math.sin(t*.6+bub.ph)*.012)*dt;bub.y+=(bub.vy-.028*Math.min(1,(bub.age||0)/2+.3)+Math.cos(t*.5+bub.ph)*.006)*dt;bub.vx*=Math.exp(-dt*.35);bub.vy*=Math.exp(-dt*.35);
     /* edges: turn back only while still heading outward (flipping every frame while outside made bubbles get stuck and shake) */if(bub.x<.05&&bub.vx<0||bub.x>.95&&bub.vx>0)bub.vx=-bub.vx*.8+(bub.x<.5?.004:-.004);if(bub.y<.05&&bub.vy<0||bub.y>.95&&bub.vy>0)bub.vy=-bub.vy*.8+(bub.y<.5?.004:-.004);
+    if(bub.plain){const kk=proj(bub).k||1;if(bub.r0*kk>.075)bub.r0=bub.tr=bub.r1=.075/kk} /* crystal bubbles never grow past 15% of the screen height on screen */
     bub.age=(bub.age||0)+dt*(bub.retire&&bub!==act?Math.max(4,(15-(bub.age||0))/1.2):1); /* a retired bubble shrinks away in about a second */{const tg=bub.r0*Math.max(0,1-(bub.age/15)**2);bub.vr+=(tg-bub.r)*dt*55;bub.vr*=Math.exp(-dt*15);bub.r=Math.max(.0001,bub.r+bub.vr*dt)}if(bub.age>=15){ripples.push({x:bub.x,y:bub.y,a:0,k:.7});bub.r=0;bub.dead=1}}}
   {const ds=spin-(step.ls||0);step.ls=spin;for(const b of bubs)if(b.flake)b.fa+=b.fsd*(dt*1.1+ds)}
   for(const b of bubs)if(b.pop){b.pop.t+=dt;if(b.pop.t>.34)b.dead=1}
