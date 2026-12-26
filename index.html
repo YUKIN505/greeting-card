@@ -383,6 +383,12 @@ bub.vr+=(bub.tr-bub.r)*dt*55;bub.vr*=Math.exp(-dt*15);bub.r=Math.max(0,bub.r+bub
      const b=L[i],sm=Math.max(0,Math.min(1,(.2-P2[i][2])/.06)),tg=b===act?0:Math.min(1,n/2)*sm /* only bubbles that are already smallish on screen blur */;b.bl=(b.bl||0)+(tg-(b.bl||0))*Math.min(1,dt*2.5)}}
   /* the same photo showing twice: the older copy bursts */
   {const seen=new Map();for(const b of bubs){if(!b.img||b.pop||b.dead||b.age>=13)continue;const o=seen.get(b.img);if(o){const old=o.born<b.born?o:b,nw=old===o?b:o;if(old!==act){old.pop={t:0};seen.set(b.img,nw)}else seen.set(b.img,old)}else seen.set(b.img,b)}}
+  /* photo sizes step down: only the newest tapped photo is big (30-40% of the screen height). Each new tap moves the older ones down a step: the one before to about 25%, then 15%, then 5% until it fades away.
+     Swipe photos start at about 15% and step down among themselves (to 5%), so they never push tapped photos down. Sizes are what is seen on screen (depth and zoom included); the change is smooth and silent, and a photo being held keeps its size until let go */
+  {const lv=bubs.filter(b=>b.img&&!b.pop&&!b.dead);const tap=lv.filter(b=>!b.trl).sort((a,b)=>b.born-a.born),sw=lv.filter(b=>b.trl).sort((a,b)=>b.born-a.born);
+   const STEP=[null,.25,.15,.05],SWS=[null,.05];
+   const fit=(b,f)=>{if(b===act&&ptr.down)return;const k=proj(b).k||1,r=f*b.sj/1.82/k;if(r<b.r0){b.r0=r;b.tr=Math.min(b.tr,r);b.r1=Math.min(b.r1,r)}};
+   tap.forEach((b,i)=>{if(i>0)fit(b,STEP[Math.min(i,3)])});sw.forEach((b,i)=>{if(i>0)fit(b,SWS[1])})}
   /* always a few snowflakes and small crystal bubbles on screen, even before the first touch: when there are too few, a new one quietly appears somewhere, at most one every 0.7 s */
   {const ph=matchMedia('(pointer:coarse)').matches;AMB.t-=dt;if(AMB.t<=0){const nF=bubs.filter(b=>b.flake&&!b.pop&&!b.dead&&b.age<12).length,nC=bubs.filter(b=>b.plain&&!b.pop&&!b.dead&&b.age<12).length,
      rx=()=>.08+Math.random()*.84,ry=()=>.12+Math.random()*.76,rv=()=>(Math.random()-.5)*.03;
@@ -438,7 +444,7 @@ function mkBub(x,y,vx,vy,force,trail){
   else if(kind===0){CZ=0;W0=unproj(x,y,0);const k=proj({x:W0.x,y:W0.y,z:W0.z}).k||1;const lv=bubs.filter(o=>o.img&&!o.pop&&!o.dead&&o.sf!=null),cnt=[0,0,0,0,0];lv.forEach(o=>cnt[o.sf]++);const recent=lv.slice(-2).map(o=>o.sf);
     let opts=[0,1,2,3,4].filter(i=>!recent.includes(i));const mn=Math.min(...opts.map(i=>cnt[i]));opts=opts.filter(i=>cnt[i]===mn);SF=opts[Math.floor(Math.random()*opts.length)];
     R1=(.168+Math.max(0,Math.min(4,SF+Math.random()*.6-.3))/4*.056)/k;ptier=1} /* every tapped photo appears at 30% to 40% of the screen height, at the middle depth. The range is split into 5 sizes; each new photo takes a size that is least used on screen and differs from the last two, so the mix always stays varied */
-  bubs.push({sf:SF,tier:ptier,born:++bornN,x:W0.x,y:W0.y,z:W0.z,cz0:CZ,r:0,vr:0,r1:R1,tr:R1,r0:R1,age:0,ht:0,plain,flake,fr0:Math.random()*6.3,fb0:Math.random()*6.3,fax:Math.random()*3.14,front:Math.random()<.2,fsd:(Math.sign(vx)||(Math.random()<.5?-1:1))*(.6+Math.random()*.8),fa:0,img:kind===0?nextPhoto():null,vx,vy,dx:0,dy:0,ph:Math.random()*6,e:plain?.06+Math.random()*.1:.02+Math.random()*.09,e2:plain?.02+Math.random()*.045:Math.random()*.035,rot:Math.random()*6.3,p1:Math.random()*6.3,p2:Math.random()*6.3,p3:Math.random()*6.3});
+  bubs.push({trl:!!trail,sj:.9+Math.random()*.2,sf:SF,tier:ptier,born:++bornN,x:W0.x,y:W0.y,z:W0.z,cz0:CZ,r:0,vr:0,r1:R1,tr:R1,r0:R1,age:0,ht:0,plain,flake,fr0:Math.random()*6.3,fb0:Math.random()*6.3,fax:Math.random()*3.14,front:Math.random()<.2,fsd:(Math.sign(vx)||(Math.random()<.5?-1:1))*(.6+Math.random()*.8),fa:0,img:kind===0?nextPhoto():null,vx,vy,dx:0,dy:0,ph:Math.random()*6,e:plain?.06+Math.random()*.1:.02+Math.random()*.09,e2:plain?.02+Math.random()*.045:Math.random()*.035,rot:Math.random()*6.3,p1:Math.random()*6.3,p2:Math.random()*6.3,p3:Math.random()*6.3});
   const live=bubs.filter(o=>o.age<13&&!o.pop&&(kind===0?!!o.img:kind===1?o.plain:!!o.flake));if(live.length>(kind===0?30:kind===1?12:24))live[0].age=13; // per-kind safety cap; photos normally pop one by one past 15 instead
 }
 let trav=0,lastBub=0,nBub=0,spin=0,firstPhotoDone=false;const AMB={t:.8};
